@@ -45,7 +45,7 @@ Keep existing tables and bcrypt credentials. Use additive migrations and rehears
 | `internal/realtime` | Redis presence and Socket.IO event fan-out |
 | `internal/server` | HTTP and Socket.IO handlers, match authorization, and automation |
 
-Go is the default API for Compose, local startup, and Playwright. The legacy server is available only through its explicit development and test commands for comparison during cutover. The TypeScript engine still supplies client-side board data and action previews. Go uses the same 40 spaces and 32 cards, checked in as `backend/internal/game/board.json`. A board or card content update needs to update both copies until they share a single data source.
+Go is the default API for Compose, local startup, the repository build and tests, and Playwright. The legacy server is available only through its explicit development and test commands for comparison during cutover. The TypeScript engine still supplies client-side board data and action previews. Go uses the same 40 spaces and 32 cards, checked in as `backend/internal/game/board.json`. A board or card content update needs to update both copies until they share a single data source.
 
 ## HTTP and Socket.IO
 
