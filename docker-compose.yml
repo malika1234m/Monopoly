@@ -7,10 +7,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boulevard_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-boulevard}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - boulevard_pgdata:/var/lib/postgresql/data
-      - ./server/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-boulevard} -d ${POSTGRES_DB:-boulevard}"]
       interval: 5s
@@ -22,7 +21,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     volumes:
       - boulevard_redisdata:/data
     healthcheck:
@@ -34,7 +33,7 @@ services:
   server:
     build:
       context: .
-      dockerfile: server/Dockerfile
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
@@ -42,17 +41,21 @@ services:
       redis:
         condition: service_healthy
     environment:
-      NODE_ENV: production
       PORT: 4000
       HOST: 0.0.0.0
       DATABASE_URL: postgresql://${POSTGRES_USER:-boulevard}:${POSTGRES_PASSWORD:-boulevard_dev_password}@postgres:5432/${POSTGRES_DB:-boulevard}
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-replace-with-a-cryptographically-random-64-char-secret-key}
+      JWT_SECRET: ${JWT_SECRET:?Define a strong JWT_SECRET in .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      RECONNECT_GRACE_MS: ${RECONNECT_GRACE_MS:-60000}
+      MATCHMAKING_TICK_MS: ${MATCHMAKING_TICK_MS:-500}
+      AI_THINK_MS: ${AI_THINK_MS:-850}
+      QUICK_MATCH_MIN_WAIT_MS: ${QUICK_MATCH_MIN_WAIT_MS:-4000}
+      ONLINE_MATCH_MIN_WAIT_MS: ${ONLINE_MATCH_MIN_WAIT_MS:-8000}
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/ready"]
       interval: 15s
       timeout: 5s
       retries: 5

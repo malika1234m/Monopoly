@@ -1,0 +1,336 @@
+openapi: 3.1.0
+info:
+  title: Monopoly Go API
+  version: 1.0.0
+  description: Server-authoritative property trading API. Real-time commands use the Socket.IO contract described in GO_MIGRATION.md.
+servers:
+  - url: http://localhost:4000
+paths:
+  /health:
+    get:
+      summary: Check process liveness
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+  /ready:
+    get:
+      summary: Check PostgreSQL and Redis readiness
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '503':
+          $ref: '#/components/responses/Error'
+  /metrics:
+    get:
+      summary: Read Prometheus request and command counters
+      responses:
+        '200':
+          description: Prometheus exposition format
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/meta/board:
+    get:
+      summary: Read spaces, property groups, tokens, and regions
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+  /api/v1/stats/overview:
+    get:
+      summary: Read online, queued, active, and completed counts
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+  /api/v1/auth/register:
+    post:
+      summary: Register and start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: {type: string, minLength: 3, maxLength: 24}
+                email: {type: string, format: email, maxLength: 120}
+                password: {type: string, minLength: 6, maxLength: 72}
+                preferredRegion: {type: string}
+                preferredToken: {type: string}
+      responses:
+        '201':
+          $ref: '#/components/responses/Session'
+        '400':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/login:
+    post:
+      summary: Sign in with an email or username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier: {type: string}
+                password: {type: string, maxLength: 72}
+      responses:
+        '200':
+          $ref: '#/components/responses/Session'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/guest:
+    post:
+      summary: Create a guest session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: {type: string, maxLength: 24}
+                preferredRegion: {type: string}
+                preferredToken: {type: string}
+      responses:
+        '201':
+          $ref: '#/components/responses/Session'
+        '400':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke the current token and disconnect its sockets
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/me:
+    get:
+      summary: Read the signed-in profile, active match, blocks, party, and queue status
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/profile:
+    patch:
+      summary: Update display name, avatar, token preference, or region
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: {type: string, minLength: 3, maxLength: 24}
+                avatar: {type: string, minLength: 2, maxLength: 32}
+                preferredToken: {type: string}
+                preferredRegion: {type: string}
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/profile/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+    get:
+      summary: Read the public profile and match history
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/leaderboard:
+    get:
+      summary: Read rankings for a time window
+      parameters:
+        - name: period
+          in: query
+          schema: {type: string, enum: [weekly, monthly, all_time], default: all_time}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 5, maximum: 50, default: 25}
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+  /api/v1/matches/recent:
+    get:
+      summary: Read summaries for recent completed matches
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+  /api/v1/matches/{matchId}:
+    get:
+      summary: Read an authoritative snapshot as a match participant
+      security: [{bearerAuth: []}]
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: The latest committed version and complete frontend snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state]
+                properties:
+                  state:
+                    $ref: '#/components/schemas/GameState'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/matches/ai:
+    post:
+      summary: Start a solo match
+      security: [{bearerAuth: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aiCount: {type: integer, minimum: 1, maximum: 7, default: 3}
+                difficulty: {type: string, enum: [easy, medium, hard], default: medium}
+                preset: {type: string, enum: [classic, quick], default: classic}
+              description: Quick matches accept at most three opponents.
+      responses:
+        '201':
+          description: Match ID and authoritative starting state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [matchId, state]
+                properties:
+                  matchId: {type: string}
+                  state:
+                    $ref: '#/components/schemas/GameState'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/moderation/block:
+    post:
+      summary: Block a user
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [blockedUserId]
+              properties:
+                blockedUserId: {type: string}
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/moderation/block/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+    delete:
+      summary: Remove a user block
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/JSON'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/moderation/report:
+    post:
+      summary: Report a user or a match participant
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reportedUserId, reason]
+              properties:
+                reportedUserId: {type: string}
+                matchId: {type: string}
+                reason: {type: string, enum: [harassment, cheating, stalling, inappropriate_name, other]}
+                details: {type: string, maxLength: 500}
+      responses:
+        '201':
+          $ref: '#/components/responses/JSON'
+        '401':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    UserID:
+      name: userId
+      in: path
+      required: true
+      schema: {type: string}
+  schemas:
+    GameState:
+      type: object
+      required: [matchId, version, phase, players, properties, events]
+      properties:
+        matchId: {type: string}
+        version: {type: integer, minimum: 1}
+        phase: {type: string, enum: [AWAITING_ROLL, AWAITING_BUY_DECISION, AUCTION, DEBT_RESOLUTION, AWAITING_END_TURN, GAME_OVER]}
+        players: {type: array, items: {type: object}}
+        properties: {type: object, additionalProperties: {type: object}}
+        events:
+          type: array
+          items:
+            type: object
+            required: [id, at, type, message]
+            properties:
+              id: {type: string}
+              at: {type: integer, description: Unix time in milliseconds}
+              type: {type: string}
+              message: {type: string}
+  responses:
+    JSON:
+      description: Successful request
+      content:
+        application/json:
+          schema: {type: object}
+    Session:
+      description: Signed-in user and session token
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token, user]
+            properties:
+              token: {type: string}
+              user: {type: object}
+    Error:
+      description: Request rejected
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}

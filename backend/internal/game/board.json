@@ -1,0 +1,1071 @@
+{
+  "spaces": [
+    {
+      "index": 0,
+      "id": "grand-start",
+      "name": "Grand Start",
+      "shortName": "START",
+      "type": "start",
+      "subtitle": "Collect $200 Salary"
+    },
+    {
+      "index": 1,
+      "id": "spice-alley",
+      "name": "Spice Alley",
+      "shortName": "Spice Alley",
+      "type": "street",
+      "colorGroup": "brown",
+      "price": 60,
+      "mortgageValue": 30,
+      "houseCost": 50,
+      "rentLevels": [
+        2,
+        10,
+        30,
+        90,
+        160,
+        250
+      ]
+    },
+    {
+      "index": 2,
+      "id": "civic-fund-1",
+      "name": "Civic Fund",
+      "shortName": "Civic Fund",
+      "type": "civic",
+      "subtitle": "Draw Civic Card"
+    },
+    {
+      "index": 3,
+      "id": "lantern-lane",
+      "name": "Lantern Lane",
+      "shortName": "Lantern Lane",
+      "type": "street",
+      "colorGroup": "brown",
+      "price": 60,
+      "mortgageValue": 30,
+      "houseCost": 50,
+      "rentLevels": [
+        4,
+        20,
+        60,
+        180,
+        320,
+        450
+      ]
+    },
+    {
+      "index": 4,
+      "id": "wealth-assessment",
+      "name": "Wealth Assessment",
+      "shortName": "Income Tax",
+      "type": "tax",
+      "taxAmount": 200,
+      "subtitle": "Pay $200"
+    },
+    {
+      "index": 5,
+      "id": "northern-line",
+      "name": "Northern Line",
+      "shortName": "Northern Line",
+      "type": "transit",
+      "price": 200,
+      "mortgageValue": 100,
+      "subtitle": "Transit Hub"
+    },
+    {
+      "index": 6,
+      "id": "harbor-promenade",
+      "name": "Harbor Promenade",
+      "shortName": "Harbor Prom.",
+      "type": "street",
+      "colorGroup": "sky",
+      "price": 100,
+      "mortgageValue": 50,
+      "houseCost": 50,
+      "rentLevels": [
+        6,
+        30,
+        90,
+        270,
+        400,
+        550
+      ]
+    },
+    {
+      "index": 7,
+      "id": "fortune-1",
+      "name": "Fortune",
+      "shortName": "Fortune",
+      "type": "fortune",
+      "subtitle": "Draw Fortune Card"
+    },
+    {
+      "index": 8,
+      "id": "coral-quay",
+      "name": "Coral Quay",
+      "shortName": "Coral Quay",
+      "type": "street",
+      "colorGroup": "sky",
+      "price": 100,
+      "mortgageValue": 50,
+      "houseCost": 50,
+      "rentLevels": [
+        6,
+        30,
+        90,
+        270,
+        400,
+        550
+      ]
+    },
+    {
+      "index": 9,
+      "id": "lighthouse-row",
+      "name": "Lighthouse Row",
+      "shortName": "Lighthouse Row",
+      "type": "street",
+      "colorGroup": "sky",
+      "price": 120,
+      "mortgageValue": 60,
+      "houseCost": 50,
+      "rentLevels": [
+        8,
+        40,
+        100,
+        300,
+        450,
+        600
+      ]
+    },
+    {
+      "index": 10,
+      "id": "detention",
+      "name": "Detention / Visiting",
+      "shortName": "DETENTION",
+      "type": "detention",
+      "subtitle": "Just Visiting"
+    },
+    {
+      "index": 11,
+      "id": "velvet-square",
+      "name": "Velvet Square",
+      "shortName": "Velvet Sq.",
+      "type": "street",
+      "colorGroup": "magenta",
+      "price": 140,
+      "mortgageValue": 70,
+      "houseCost": 100,
+      "rentLevels": [
+        10,
+        50,
+        150,
+        450,
+        625,
+        750
+      ]
+    },
+    {
+      "index": 12,
+      "id": "solar-grid",
+      "name": "Solar Grid",
+      "shortName": "Solar Grid",
+      "type": "utility",
+      "price": 150,
+      "mortgageValue": 75,
+      "subtitle": "Utility"
+    },
+    {
+      "index": 13,
+      "id": "conservatory-walk",
+      "name": "Conservatory Walk",
+      "shortName": "Conservatory",
+      "type": "street",
+      "colorGroup": "magenta",
+      "price": 140,
+      "mortgageValue": 70,
+      "houseCost": 100,
+      "rentLevels": [
+        10,
+        50,
+        150,
+        450,
+        625,
+        750
+      ]
+    },
+    {
+      "index": 14,
+      "id": "opera-terrace",
+      "name": "Opera Terrace",
+      "shortName": "Opera Terrace",
+      "type": "street",
+      "colorGroup": "magenta",
+      "price": 160,
+      "mortgageValue": 80,
+      "houseCost": 100,
+      "rentLevels": [
+        12,
+        60,
+        180,
+        500,
+        700,
+        900
+      ]
+    },
+    {
+      "index": 15,
+      "id": "eastern-express",
+      "name": "Eastern Express",
+      "shortName": "Eastern Exp.",
+      "type": "transit",
+      "price": 200,
+      "mortgageValue": 100,
+      "subtitle": "Transit Hub"
+    },
+    {
+      "index": 16,
+      "id": "artisan-quarter",
+      "name": "Artisan Quarter",
+      "shortName": "Artisan Qtr.",
+      "type": "street",
+      "colorGroup": "amber",
+      "price": 180,
+      "mortgageValue": 90,
+      "houseCost": 100,
+      "rentLevels": [
+        14,
+        70,
+        200,
+        550,
+        750,
+        950
+      ]
+    },
+    {
+      "index": 17,
+      "id": "civic-fund-2",
+      "name": "Civic Fund",
+      "shortName": "Civic Fund",
+      "type": "civic",
+      "subtitle": "Draw Civic Card"
+    },
+    {
+      "index": 18,
+      "id": "foundry-plaza",
+      "name": "Foundry Plaza",
+      "shortName": "Foundry Plaza",
+      "type": "street",
+      "colorGroup": "amber",
+      "price": 180,
+      "mortgageValue": 90,
+      "houseCost": 100,
+      "rentLevels": [
+        14,
+        70,
+        200,
+        550,
+        750,
+        950
+      ]
+    },
+    {
+      "index": 19,
+      "id": "clocktower-avenue",
+      "name": "Clocktower Avenue",
+      "shortName": "Clocktower",
+      "type": "street",
+      "colorGroup": "amber",
+      "price": 200,
+      "mortgageValue": 100,
+      "houseCost": 100,
+      "rentLevels": [
+        16,
+        80,
+        220,
+        600,
+        800,
+        1000
+      ]
+    },
+    {
+      "index": 20,
+      "id": "city-commons",
+      "name": "City Commons",
+      "shortName": "COMMONS",
+      "type": "commons",
+      "subtitle": "Free Rest"
+    },
+    {
+      "index": 21,
+      "id": "embassy-row",
+      "name": "Embassy Row",
+      "shortName": "Embassy Row",
+      "type": "street",
+      "colorGroup": "crimson",
+      "price": 220,
+      "mortgageValue": 110,
+      "houseCost": 150,
+      "rentLevels": [
+        18,
+        90,
+        250,
+        700,
+        875,
+        1050
+      ]
+    },
+    {
+      "index": 22,
+      "id": "fortune-2",
+      "name": "Fortune",
+      "shortName": "Fortune",
+      "type": "fortune",
+      "subtitle": "Draw Fortune Card"
+    },
+    {
+      "index": 23,
+      "id": "botanical-crescent",
+      "name": "Botanical Crescent",
+      "shortName": "Botanical Cr.",
+      "type": "street",
+      "colorGroup": "crimson",
+      "price": 220,
+      "mortgageValue": 110,
+      "houseCost": 150,
+      "rentLevels": [
+        18,
+        90,
+        250,
+        700,
+        875,
+        1050
+      ]
+    },
+    {
+      "index": 24,
+      "id": "meridian-plaza",
+      "name": "Meridian Plaza",
+      "shortName": "Meridian Plz.",
+      "type": "street",
+      "colorGroup": "crimson",
+      "price": 240,
+      "mortgageValue": 120,
+      "houseCost": 150,
+      "rentLevels": [
+        20,
+        100,
+        300,
+        750,
+        925,
+        1100
+      ]
+    },
+    {
+      "index": 25,
+      "id": "southern-rail",
+      "name": "Southern Rail",
+      "shortName": "Southern Rail",
+      "type": "transit",
+      "price": 200,
+      "mortgageValue": 100,
+      "subtitle": "Transit Hub"
+    },
+    {
+      "index": 26,
+      "id": "sunstone-drive",
+      "name": "Sunstone Drive",
+      "shortName": "Sunstone Dr.",
+      "type": "street",
+      "colorGroup": "gold",
+      "price": 260,
+      "mortgageValue": 130,
+      "houseCost": 150,
+      "rentLevels": [
+        22,
+        110,
+        330,
+        800,
+        975,
+        1150
+      ]
+    },
+    {
+      "index": 27,
+      "id": "golden-gate-walk",
+      "name": "Golden Gate Walk",
+      "shortName": "Golden Gate",
+      "type": "street",
+      "colorGroup": "gold",
+      "price": 260,
+      "mortgageValue": 130,
+      "houseCost": 150,
+      "rentLevels": [
+        22,
+        110,
+        330,
+        800,
+        975,
+        1150
+      ]
+    },
+    {
+      "index": 28,
+      "id": "aqua-works",
+      "name": "Aqua Works",
+      "shortName": "Aqua Works",
+      "type": "utility",
+      "price": 150,
+      "mortgageValue": 75,
+      "subtitle": "Utility"
+    },
+    {
+      "index": 29,
+      "id": "pavilion-heights",
+      "name": "Pavilion Heights",
+      "shortName": "Pavilion Hts.",
+      "type": "street",
+      "colorGroup": "gold",
+      "price": 280,
+      "mortgageValue": 140,
+      "houseCost": 150,
+      "rentLevels": [
+        24,
+        120,
+        360,
+        850,
+        1025,
+        1200
+      ]
+    },
+    {
+      "index": 30,
+      "id": "go-to-detention",
+      "name": "Go to Detention",
+      "shortName": "GO TO DETENTION",
+      "type": "go_to_detention",
+      "subtitle": "Move Directly"
+    },
+    {
+      "index": 31,
+      "id": "emerald-boulevard",
+      "name": "Emerald Boulevard",
+      "shortName": "Emerald Blvd.",
+      "type": "street",
+      "colorGroup": "emerald",
+      "price": 300,
+      "mortgageValue": 150,
+      "houseCost": 200,
+      "rentLevels": [
+        26,
+        130,
+        390,
+        900,
+        1100,
+        1275
+      ]
+    },
+    {
+      "index": 32,
+      "id": "sovereign-park",
+      "name": "Sovereign Park",
+      "shortName": "Sovereign Pk.",
+      "type": "street",
+      "colorGroup": "emerald",
+      "price": 300,
+      "mortgageValue": 150,
+      "houseCost": 200,
+      "rentLevels": [
+        26,
+        130,
+        390,
+        900,
+        1100,
+        1275
+      ]
+    },
+    {
+      "index": 33,
+      "id": "civic-fund-3",
+      "name": "Civic Fund",
+      "shortName": "Civic Fund",
+      "type": "civic",
+      "subtitle": "Draw Civic Card"
+    },
+    {
+      "index": 34,
+      "id": "grand-exchange",
+      "name": "Grand Exchange",
+      "shortName": "Grand Exch.",
+      "type": "street",
+      "colorGroup": "emerald",
+      "price": 320,
+      "mortgageValue": 160,
+      "houseCost": 200,
+      "rentLevels": [
+        28,
+        150,
+        450,
+        1000,
+        1200,
+        1400
+      ]
+    },
+    {
+      "index": 35,
+      "id": "western-metro",
+      "name": "Western Metro",
+      "shortName": "Western Metro",
+      "type": "transit",
+      "price": 200,
+      "mortgageValue": 100,
+      "subtitle": "Transit Hub"
+    },
+    {
+      "index": 36,
+      "id": "fortune-3",
+      "name": "Fortune",
+      "shortName": "Fortune",
+      "type": "fortune",
+      "subtitle": "Draw Fortune Card"
+    },
+    {
+      "index": 37,
+      "id": "crown-spire",
+      "name": "Crown Spire",
+      "shortName": "Crown Spire",
+      "type": "street",
+      "colorGroup": "sapphire",
+      "price": 350,
+      "mortgageValue": 175,
+      "houseCost": 200,
+      "rentLevels": [
+        35,
+        175,
+        500,
+        1100,
+        1300,
+        1500
+      ]
+    },
+    {
+      "index": 38,
+      "id": "luxury-levy",
+      "name": "Luxury Levy",
+      "shortName": "Luxury Tax",
+      "type": "tax",
+      "taxAmount": 100,
+      "subtitle": "Pay $100"
+    },
+    {
+      "index": 39,
+      "id": "imperial-summit",
+      "name": "Imperial Summit",
+      "shortName": "Imperial Smt.",
+      "type": "street",
+      "colorGroup": "sapphire",
+      "price": 400,
+      "mortgageValue": 200,
+      "houseCost": 200,
+      "rentLevels": [
+        50,
+        200,
+        600,
+        1400,
+        1700,
+        2000
+      ]
+    }
+  ],
+  "colorGroups": {
+    "brown": {
+      "name": "Old Quarter",
+      "hex": "#7C4A2D",
+      "textHex": "#FFFFFF",
+      "spaces": [
+        1,
+        3
+      ]
+    },
+    "sky": {
+      "name": "Harborfront",
+      "hex": "#38BDF8",
+      "textHex": "#0B1615",
+      "spaces": [
+        6,
+        8,
+        9
+      ]
+    },
+    "magenta": {
+      "name": "Arts District",
+      "hex": "#D9468F",
+      "textHex": "#FFFFFF",
+      "spaces": [
+        11,
+        13,
+        14
+      ]
+    },
+    "amber": {
+      "name": "Guild District",
+      "hex": "#EA7C24",
+      "textHex": "#FFFFFF",
+      "spaces": [
+        16,
+        18,
+        19
+      ]
+    },
+    "crimson": {
+      "name": "Diplomatic Row",
+      "hex": "#DC2626",
+      "textHex": "#FFFFFF",
+      "spaces": [
+        21,
+        23,
+        24
+      ]
+    },
+    "gold": {
+      "name": "Sunstone Quarter",
+      "hex": "#EAB308",
+      "textHex": "#0B1615",
+      "spaces": [
+        26,
+        27,
+        29
+      ]
+    },
+    "emerald": {
+      "name": "Financial Core",
+      "hex": "#15803D",
+      "textHex": "#FFFFFF",
+      "spaces": [
+        31,
+        32,
+        34
+      ]
+    },
+    "sapphire": {
+      "name": "Crown Heights",
+      "hex": "#1D4ED8",
+      "textHex": "#FFFFFF",
+      "spaces": [
+        37,
+        39
+      ]
+    }
+  },
+  "tokens": [
+    {
+      "id": "compass",
+      "name": "Gilded Compass",
+      "color": "#D4A853"
+    },
+    {
+      "id": "crown",
+      "name": "Sovereign Crown",
+      "color": "#E11D48"
+    },
+    {
+      "id": "anchor",
+      "name": "Harbor Anchor",
+      "color": "#0EA5E9"
+    },
+    {
+      "id": "falcon",
+      "name": "Bronze Falcon",
+      "color": "#F97316"
+    },
+    {
+      "id": "zeppelin",
+      "name": "Sky Airship",
+      "color": "#10B981"
+    },
+    {
+      "id": "keystone",
+      "name": "Arch Keystone",
+      "color": "#8B5CF6"
+    },
+    {
+      "id": "diamond",
+      "name": "Apex Gem",
+      "color": "#EC4899"
+    },
+    {
+      "id": "locomotive",
+      "name": "Grand Express",
+      "color": "#14B8A6"
+    }
+  ],
+  "fortune": [
+    {
+      "id": "fortune-01",
+      "deck": "fortune",
+      "title": "Fast Track to Start",
+      "description": "Advance directly to Grand Start and collect your $200 salary.",
+      "effect": {
+        "kind": "move_to",
+        "spaceIndex": 0,
+        "collectStartIfPassed": true
+      }
+    },
+    {
+      "id": "fortune-02",
+      "deck": "fortune",
+      "title": "Meridian Summit",
+      "description": "Advance to Meridian Plaza. If you pass Grand Start, collect $200.",
+      "effect": {
+        "kind": "move_to",
+        "spaceIndex": 24,
+        "collectStartIfPassed": true
+      }
+    },
+    {
+      "id": "fortune-03",
+      "deck": "fortune",
+      "title": "Evening Gala",
+      "description": "Advance to Velvet Square. If you pass Grand Start, collect $200.",
+      "effect": {
+        "kind": "move_to",
+        "spaceIndex": 11,
+        "collectStartIfPassed": true
+      }
+    },
+    {
+      "id": "fortune-04",
+      "deck": "fortune",
+      "title": "Clean Energy Inspection",
+      "description": "Advance to the nearest Utility. If owned, roll dice and pay 10x the roll.",
+      "effect": {
+        "kind": "move_nearest",
+        "targetType": "utility",
+        "rentMultiplier": 10
+      }
+    },
+    {
+      "id": "fortune-05",
+      "deck": "fortune",
+      "title": "Express Commute",
+      "description": "Advance to the nearest Transit Hub. If owned, pay double the standard fare.",
+      "effect": {
+        "kind": "move_nearest",
+        "targetType": "transit",
+        "rentMultiplier": 2
+      }
+    },
+    {
+      "id": "fortune-06",
+      "deck": "fortune",
+      "title": "Charter Rail Pass",
+      "description": "Advance to the nearest Transit Hub. If owned, pay double the standard fare.",
+      "effect": {
+        "kind": "move_nearest",
+        "targetType": "transit",
+        "rentMultiplier": 2
+      }
+    },
+    {
+      "id": "fortune-07",
+      "deck": "fortune",
+      "title": "Quarterly Yield",
+      "description": "Central Reserve distributes a $50 portfolio dividend to you.",
+      "effect": {
+        "kind": "collect",
+        "amount": 50
+      }
+    },
+    {
+      "id": "fortune-08",
+      "deck": "fortune",
+      "title": "Executive Pardon",
+      "description": "Keep this pass to leave Detention free of charge, or trade it to another player.",
+      "effect": {
+        "kind": "get_out_free"
+      }
+    },
+    {
+      "id": "fortune-09",
+      "deck": "fortune",
+      "title": "Detour Advisory",
+      "description": "Roadworks ahead — move back 3 spaces.",
+      "effect": {
+        "kind": "move_relative",
+        "delta": -3
+      }
+    },
+    {
+      "id": "fortune-10",
+      "deck": "fortune",
+      "title": "Compliance Audit",
+      "description": "Proceed directly to Detention. Do not pass Grand Start and do not collect $200.",
+      "effect": {
+        "kind": "go_to_detention"
+      }
+    },
+    {
+      "id": "fortune-11",
+      "deck": "fortune",
+      "title": "Building Code Upgrade",
+      "description": "Renovate all estates: pay $25 per house and $100 per hotel.",
+      "effect": {
+        "kind": "repairs",
+        "perHouse": 25,
+        "perHotel": 100
+      }
+    },
+    {
+      "id": "fortune-12",
+      "deck": "fortune",
+      "title": "Municipal Citation",
+      "description": "Pay a $15 street-front maintenance fee to the Bank.",
+      "effect": {
+        "kind": "pay",
+        "amount": 15
+      }
+    },
+    {
+      "id": "fortune-13",
+      "deck": "fortune",
+      "title": "Northern Departure",
+      "description": "Take a direct trip to Northern Line. If you pass Grand Start, collect $200.",
+      "effect": {
+        "kind": "move_to",
+        "spaceIndex": 5,
+        "collectStartIfPassed": true
+      }
+    },
+    {
+      "id": "fortune-14",
+      "deck": "fortune",
+      "title": "Summit Penthouse Visit",
+      "description": "Advance directly to Imperial Summit.",
+      "effect": {
+        "kind": "move_to",
+        "spaceIndex": 39,
+        "collectStartIfPassed": false
+      }
+    },
+    {
+      "id": "fortune-15",
+      "deck": "fortune",
+      "title": "Council Chair Election",
+      "description": "Elected District Council Chair! Host a banquet and pay each active player $50.",
+      "effect": {
+        "kind": "pay_each_player",
+        "amount": 50
+      }
+    },
+    {
+      "id": "fortune-16",
+      "deck": "fortune",
+      "title": "Development Bond Matures",
+      "description": "Your municipal development bond matures — collect $150.",
+      "effect": {
+        "kind": "collect",
+        "amount": 150
+      }
+    }
+  ],
+  "civic": [
+    {
+      "id": "civic-01",
+      "deck": "civic",
+      "title": "Grand Opening Parade",
+      "description": "Advance to Grand Start and collect your $200 salary.",
+      "effect": {
+        "kind": "move_to",
+        "spaceIndex": 0,
+        "collectStartIfPassed": true
+      }
+    },
+    {
+      "id": "civic-02",
+      "deck": "civic",
+      "title": "Clearinghouse Adjustment",
+      "description": "Accounting reconciliation works in your favor — collect $200.",
+      "effect": {
+        "kind": "collect",
+        "amount": 200
+      }
+    },
+    {
+      "id": "civic-03",
+      "deck": "civic",
+      "title": "Clinic Retainer",
+      "description": "Pay $50 for private wellness clinic coverage.",
+      "effect": {
+        "kind": "pay",
+        "amount": 50
+      }
+    },
+    {
+      "id": "civic-04",
+      "deck": "civic",
+      "title": "Equity Divestment",
+      "description": "Sale of preferred shares settles — collect $50.",
+      "effect": {
+        "kind": "collect",
+        "amount": 50
+      }
+    },
+    {
+      "id": "civic-05",
+      "deck": "civic",
+      "title": "Civic Release Voucher",
+      "description": "Keep this voucher to leave Detention free of charge, or trade it to another player.",
+      "effect": {
+        "kind": "get_out_free"
+      }
+    },
+    {
+      "id": "civic-06",
+      "deck": "civic",
+      "title": "Regulatory Hold",
+      "description": "Proceed directly to Detention. Do not pass Grand Start and do not collect $200.",
+      "effect": {
+        "kind": "go_to_detention"
+      }
+    },
+    {
+      "id": "civic-07",
+      "deck": "civic",
+      "title": "Festival Patronage",
+      "description": "Your civic pavilion hosts the city festival — collect $50 from each active player.",
+      "effect": {
+        "kind": "collect_each_player",
+        "amount": 50
+      }
+    },
+    {
+      "id": "civic-08",
+      "deck": "civic",
+      "title": "Seasonal Reserve Payout",
+      "description": "Your seasonal reserve fund matures — collect $100.",
+      "effect": {
+        "kind": "collect",
+        "amount": 100
+      }
+    },
+    {
+      "id": "civic-09",
+      "deck": "civic",
+      "title": "Tax Rebate",
+      "description": "Municipal tax overpayment refunded — collect $20.",
+      "effect": {
+        "kind": "collect",
+        "amount": 20
+      }
+    },
+    {
+      "id": "civic-10",
+      "deck": "civic",
+      "title": "Founders Anniversary",
+      "description": "Celebrate your milestone — collect $10 from each active player.",
+      "effect": {
+        "kind": "collect_each_player",
+        "amount": 10
+      }
+    },
+    {
+      "id": "civic-11",
+      "deck": "civic",
+      "title": "Endowment Maturity",
+      "description": "Long-term endowment policy matures — collect $100.",
+      "effect": {
+        "kind": "collect",
+        "amount": 100
+      }
+    },
+    {
+      "id": "civic-12",
+      "deck": "civic",
+      "title": "Medical Wing Contribution",
+      "description": "Pay $100 toward the city hospital wing.",
+      "effect": {
+        "kind": "pay",
+        "amount": 100
+      }
+    },
+    {
+      "id": "civic-13",
+      "deck": "civic",
+      "title": "Academy Tuition Grant",
+      "description": "Pay $150 for the district academy fund.",
+      "effect": {
+        "kind": "pay",
+        "amount": 150
+      }
+    },
+    {
+      "id": "civic-14",
+      "deck": "civic",
+      "title": "Advisory Honorarium",
+      "description": "Receive $25 for urban planning consultancy.",
+      "effect": {
+        "kind": "collect",
+        "amount": 25
+      }
+    },
+    {
+      "id": "civic-15",
+      "deck": "civic",
+      "title": "Civic Paving Levy",
+      "description": "Assessed for boulevard resurfacing: pay $40 per house and $115 per hotel.",
+      "effect": {
+        "kind": "repairs",
+        "perHouse": 40,
+        "perHotel": 115
+      }
+    },
+    {
+      "id": "civic-16",
+      "deck": "civic",
+      "title": "Architecture Merit Prize",
+      "description": "Your facade wins second prize in the civic design awards — collect $10.",
+      "effect": {
+        "kind": "collect",
+        "amount": 10
+      }
+    }
+  ],
+  "classic": {
+    "preset": "classic",
+    "startingCash": 1500,
+    "startSalary": 200,
+    "landOnStartBonus": 0,
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "housesTotal": 32,
+    "hotelsTotal": 12,
+    "detentionBail": 50,
+    "maxDetentionTurns": 3,
+    "freeParkingPot": false,
+    "auctionsEnabled": true,
+    "evenBuildingRequired": true,
+    "mortgageInterestRate": 0.1,
+    "turnTimeLimitSec": 60,
+    "auctionInitialDurationSec": 18,
+    "auctionExtendDurationSec": 8
+  },
+  "quick": {
+    "preset": "quick",
+    "startingCash": 1500,
+    "startSalary": 200,
+    "landOnStartBonus": 0,
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "housesTotal": 32,
+    "hotelsTotal": 12,
+    "detentionBail": 50,
+    "maxDetentionTurns": 3,
+    "freeParkingPot": false,
+    "auctionsEnabled": true,
+    "evenBuildingRequired": true,
+    "mortgageInterestRate": 0.1,
+    "turnTimeLimitSec": 35,
+    "auctionInitialDurationSec": 12,
+    "auctionExtendDurationSec": 6
+  }
+}

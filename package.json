@@ -23,12 +23,14 @@
     "client"
   ],
   "scripts": {
-    "dev:server": "npm --workspace=server run dev",
+    "dev:server": "cd backend && go run ./cmd/api",
+    "dev:server:legacy": "npm --workspace=server run dev",
     "dev:client": "npm --workspace=client run dev",
     "build": "npm --workspace=packages/engine run build && npm --workspace=server run build && npm --workspace=client run build",
     "test": "npm --workspace=packages/engine run test && npm --workspace=server run test",
     "test:engine": "npm --workspace=packages/engine run test",
-    "test:server": "npm --workspace=server run test",
+    "test:server": "cd backend && go test ./...",
+    "test:server:legacy": "npm --workspace=server run test",
     "test:e2e": "playwright test",
     "typecheck": "npm --workspace=packages/engine run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck"
   },
