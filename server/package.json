@@ -1,5 +1,5 @@
 {
-  "name": "@boulevard/server",
+  "name": "@monopoly/server",
   "version": "1.0.0",
   "license": "MIT",
   "type": "module",
@@ -13,7 +13,7 @@
     "migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
-    "@boulevard/engine": "*",
+    "@monopoly/engine": "*",
     "@fastify/cors": "^10.0.2",
     "@fastify/helmet": "^13.0.1",
     "@fastify/rate-limit": "^10.2.2",

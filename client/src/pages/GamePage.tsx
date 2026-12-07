@@ -33,7 +33,7 @@ import {
   getPlayerProperties,
   type GameEvent,
   type GameState,
-} from '@boulevard/engine';
+} from '@monopoly/engine';
 import { useApp } from '../context/AppContext';
 import { fetchMatchSnapshot, type ChatMsg } from '../lib/api';
 import { sounds } from '../audio/sounds';
@@ -986,7 +986,7 @@ export function GamePage() {
                 Match Complete
               </p>
               <h2 className="mt-1 font-display text-3xl font-bold text-ivory-50">
-                {state.rankings[0]?.name} Claims the Boulevard!
+                {state.rankings[0]?.name} Wins the Match!
               </h2>
               <p className="mt-1 font-mono text-sm text-emerald-400 tabular-nums">
                 Final Net Worth: ${state.rankings[0]?.netWorth} • {state.turnNumber} Turns •{' '}

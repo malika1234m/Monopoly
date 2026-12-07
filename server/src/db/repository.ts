@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import initSqlJs, { type Database as SqlJsDatabase } from 'sql.js';
-import type { GameState, TokenId } from '@boulevard/engine';
+import type { GameState, TokenId } from '@monopoly/engine';
 
 export interface UserRecord {
   id: string;

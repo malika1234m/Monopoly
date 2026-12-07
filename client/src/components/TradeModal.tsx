@@ -7,7 +7,7 @@ import {
   getMortgageTransferFee,
   getPlayerProperties,
   type GameState,
-} from '@boulevard/engine';
+} from '@monopoly/engine';
 import { TokenIcon } from './BrandAndTokens';
 
 interface TradeModalProps {

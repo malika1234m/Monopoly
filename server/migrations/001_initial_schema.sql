@@ -1,4 +1,4 @@
--- Boulevard Global Property Trading Platform
+-- Monopoly Global Property Trading Platform
 -- Initial PostgreSQL Schema Migration (001)
 
 CREATE TABLE IF NOT EXISTS users (

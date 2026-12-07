@@ -1,6 +1,6 @@
-# Contributing to Boulevard
+# Contributing to Monopoly
 
-Thank you for considering contributing to **Boulevard**! Below is everything you need to get started locally and submit clean pull requests.
+Thank you for considering contributing to **Monopoly**! Below is everything you need to get started locally and submit clean pull requests.
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ npm run dev:client
 | `client` | React 18 + Vite + Tailwind CSS + Framer Motion web application |
 | `e2e` | End-to-end Playwright browser tests across desktop, tablet, mobile, and 2-player live flows |
 
-> **Important**: `@boulevard/engine` builds to `packages/engine/dist`. After modifying engine code, run `npm --workspace=packages/engine run build` (or `npm run build`) before running server/client typechecks or integration tests.
+> **Important**: `@monopoly/engine` builds to `packages/engine/dist`. After modifying engine code, run `npm --workspace=packages/engine run build` (or `npm run build`) before running server/client typechecks or integration tests.
 
 ## Verification Before Opening a Pull Request
 
@@ -53,6 +53,6 @@ npm run test:e2e
 ## Guidelines
 
 - **Server-authoritative invariant**: Never trust client-supplied dice rolls, balances, turn ownership, or state mutations; validate all gameplay rules in `packages/engine` and enforce them in `server`.
-- **Original IP only**: Keep all property names, card text, artwork, and UI branding original to Boulevard.
+- **Original IP only**: Keep all property names, card text, artwork, and UI branding original to Monopoly.
 - **Focused PRs**: Keep pull requests scoped to a single feature or bug fix, and include unit or integration tests for rule changes or server endpoints.
 - **No secrets**: Never commit `.env` files, private keys, or local `.db` files.

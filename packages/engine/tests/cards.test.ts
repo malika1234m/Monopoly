@@ -36,7 +36,7 @@ function makeGame(playersCount = 3): GameState {
   });
 }
 
-describe('@boulevard/engine — Event Cards & Debt Recovery', () => {
+describe('@monopoly/engine — Event Cards & Debt Recovery', () => {
   it('applies Fortune move_nearest transit with 2x rent override', () => {
     const state = makeGame(2);
     state.properties[15].ownerId = 'p2';

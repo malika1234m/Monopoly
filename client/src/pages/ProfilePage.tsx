@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Award, Palette, Save, Shield, Trophy } from 'lucide-react';
-import { AVAILABLE_TOKENS, type TokenId } from '@boulevard/engine';
+import { AVAILABLE_TOKENS, type TokenId } from '@monopoly/engine';
 import { useApp } from '../context/AppContext';
 import { REGIONS, apiRequest, type MatchSummary, type UserProfile } from '../lib/api';
 import { TokenIcon } from '../components/BrandAndTokens';
 
 const ACHIEVEMENT_META: Record<string, { title: string; desc: string }> = {
-  first_victory: { title: 'First Sovereign Win', desc: 'Won a complete Boulevard match.' },
+  first_victory: { title: 'First Sovereign Win', desc: 'Won a complete Monopoly match.' },
   auction_shark: { title: 'Auction Shark', desc: 'Won 2+ live property auctions in one match.' },
   master_negotiator: { title: 'Deal Architect', desc: 'Completed 2+ player trades in one match.' },
   skyline_architect: { title: 'Skyline Builder', desc: 'Constructed 5+ houses/hotels in one match.' },
