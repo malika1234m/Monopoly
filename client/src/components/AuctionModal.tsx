@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Gavel, Timer } from 'lucide-react';
-import { BOARD_SPACES, COLOR_GROUPS, type GameState } from '@monopoly/engine';
+import { BOARD_SPACES, type GameState } from '@monopoly/engine';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 import { TokenIcon } from './BrandAndTokens';
 
 interface AuctionModalProps {
@@ -23,7 +24,7 @@ export function AuctionModal({ state, myPlayerId, onBid, onPass }: AuctionModalP
   if (!auction) return null;
 
   const space = BOARD_SPACES[auction.spaceIndex];
-  const group = space.colorGroup ? COLOR_GROUPS[space.colorGroup] : null;
+  const group = space.colorGroup ? PROPERTY_THEMES[space.colorGroup] : null;
   const highestBidder = auction.highestBidderId
     ? state.players.find((p) => p.id === auction.highestBidderId)
     : null;
@@ -57,10 +58,9 @@ export function AuctionModal({ state, myPlayerId, onBid, onPass }: AuctionModalP
       <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-brass-400/50 bg-table-900 shadow-2xl">
         {/* Header */}
         <div
-          className="flex items-center justify-between px-5 py-4"
+          className="flex items-center justify-between gap-2 px-5 py-4 text-ivory-50"
           style={{
-            backgroundColor: group ? group.hex : '#152A27',
-            color: group ? group.textHex : '#F6F2E9',
+            backgroundColor: group?.shade ?? '#152A27',
           }}
         >
           <div className="flex items-center gap-2.5">

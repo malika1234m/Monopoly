@@ -4,7 +4,7 @@
 
 Monopoly is a browser-based property-trading game for **2–8 players**. Join the public queue for a live match, queue with friends, or learn the board against AI opponents.
 
-![Monopoly gameplay showing the 40-space board, dice, player balances, and turn controls](docs/images/monopoly-board.webp)
+![Monopoly gameplay showing the country-themed properties, 3D dice, and player balances](docs/images/monopoly-board.webp)
 
 *An in-game view of a local match against AI opponents.*
 
@@ -16,6 +16,8 @@ Monopoly is a browser-based property-trading game for **2–8 players**. Join th
 | **Quick Match** | Play with 2–4 players and shorter timers. |
 | **Play With Friends** | Form a party and join the public queue together. |
 | **Play Against AI** | Choose opponents and a difficulty level to practice at your own pace. |
+
+Flags and country-inspired colors help you spot the eight property groups. Open a property’s deed to see its group, ownership, and rent.
 
 Buy properties, bid in live auctions, and assemble color groups to build houses and hotels. Trade deeds, mortgage properties when cash runs short, and work through Detention, Fortune, and Civic Fund events. Tap or click the 3D dice on your turn, or focus them and press Enter or Space. The server determines the result and shares it with everyone at the table.
 

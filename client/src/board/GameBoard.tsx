@@ -1,16 +1,17 @@
 import type { CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowUpRight, Building2, Crown, Gift, LockKeyhole, MapPin, Receipt, ShieldAlert,
-  Sparkles, TrainFront, Trees, Zap,
+  ArrowUpRight, Building2, Crown, Gift, LockKeyhole, Receipt, ShieldAlert,
+  Sparkles, TrainFront, Trees, Zap, type LucideIcon,
 } from 'lucide-react';
-import { BOARD_SPACES, COLOR_GROUPS, type GameState, type SpaceType } from '@monopoly/engine';
+import { BOARD_SPACES, type GameState, type SpaceType } from '@monopoly/engine';
 import { TokenIcon } from '../components/BrandAndTokens';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 import { DiceTray } from './DiceTray';
 import './board.css';
 
-const SPACE_STYLES: Record<SpaceType, { accent: string; icon: typeof MapPin }> = {
-  street: { accent: '#b4a0ff', icon: MapPin },
+const SPACE_STYLES: Record<SpaceType, { accent: string; icon?: LucideIcon }> = {
+  street: { accent: '#b4a0ff' },
   start: { accent: '#8befa8', icon: ArrowUpRight },
   detention: { accent: '#e9b369', icon: LockKeyhole },
   commons: { accent: '#5fe2bc', icon: Trees },
@@ -62,6 +63,7 @@ export function GameBoard({
     isMyTurn && state.phase === 'AWAITING_BUY_DECISION' && state.pendingBuySpaceIndex !== null
       ? BOARD_SPACES[state.pendingBuySpaceIndex]
       : null;
+  const pendingTheme = pendingSpace?.colorGroup ? PROPERTY_THEMES[pendingSpace.colorGroup] : null;
   const recentCard = state.lastDrawnCard && Date.now() - state.lastDrawnCard.at < 12000
     ? state.lastDrawnCard
     : null;
@@ -74,6 +76,7 @@ export function GameBoard({
           const property = state.properties[space.index];
           const owner = state.players.find((player) => player.id === property?.ownerId);
           const playersHere = state.players.filter((player) => !player.bankrupt && player.position === space.index);
+          const theme = space.colorGroup ? PROPERTY_THEMES[space.colorGroup] : null;
           const { accent, icon: SpaceIcon } = SPACE_STYLES[space.type];
           const isCorner = space.index % 10 === 0;
           const isSelected = selectedSpaceIndex === space.index;
@@ -92,17 +95,22 @@ export function GameBoard({
               data-active={isActive}
               data-mortgaged={property?.mortgaged || undefined}
               aria-pressed={isSelected}
-              aria-label={[space.name, price, owner && `Owned by ${owner.name}`, property?.mortgaged && 'Mortgaged'].filter(Boolean).join(', ')}
-              title={space.name}
+              aria-label={[
+                space.name, theme?.country, price, owner && `Owned by ${owner.name}`,
+                property?.mortgaged && 'Mortgaged',
+              ].filter(Boolean).join(', ')}
+              title={theme ? `${space.name} · ${theme.country}` : space.name}
               style={{
                 gridColumn: col,
                 gridRow: row,
-                '--space-accent': space.colorGroup ? COLOR_GROUPS[space.colorGroup].hex : accent,
+                '--space-accent': theme?.accent ?? accent,
+                '--space-shade': theme?.shade,
               } as CSSProperties}
               className="board-space"
             >
               <span className="board-space-label">
-                <SpaceIcon className="board-space-icon" aria-hidden="true" />
+                {theme && <img className="board-space-flag" src={theme.flag} alt="" />}
+                {SpaceIcon && <SpaceIcon className="board-space-icon" aria-hidden="true" />}
                 <span className="board-space-name">{space.shortName}</span>
                 {price && <span className="board-space-price">{price}</span>}
               </span>
@@ -173,7 +181,10 @@ export function GameBoard({
                   exit={{ opacity: 0 }}
                   className="board-spotlight"
                 >
-                  <p className="board-spotlight-title">{pendingSpace.name}</p>
+                  <p className="board-spotlight-title board-spotlight-property">
+                    {pendingTheme && <img src={pendingTheme.flag} alt={pendingTheme.country} />}
+                    {pendingSpace.name}
+                  </p>
                   <div className="board-spotlight-actions">
                     <button
                       type="button"

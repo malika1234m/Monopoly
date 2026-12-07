@@ -27,13 +27,13 @@ import {
 } from 'lucide-react';
 import {
   BOARD_SPACES,
-  COLOR_GROUPS,
   calculateMaxLiquidatableCash,
   calculateNetWorth,
   getPlayerProperties,
   type GameEvent,
   type GameState,
 } from '@monopoly/engine';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 import { useApp } from '../context/AppContext';
 import { fetchMatchSnapshot, type ChatMsg } from '../lib/api';
 import { sounds } from '../audio/sounds';
@@ -370,7 +370,7 @@ export function GamePage() {
               <div className="flex flex-wrap items-center gap-1">
                 {props.slice(0, 12).map((pr) => {
                   const sp = BOARD_SPACES[pr.spaceIndex];
-                  const col = sp.colorGroup ? COLOR_GROUPS[sp.colorGroup].hex : '#94A3B8';
+                  const col = sp.colorGroup ? PROPERTY_THEMES[sp.colorGroup].accent : '#94A3B8';
                   return (
                     <button
                       key={pr.spaceIndex}
@@ -466,7 +466,7 @@ export function GamePage() {
         <div className="space-y-1.5">
           {myProperties.map((pr) => {
             const sp = BOARD_SPACES[pr.spaceIndex];
-            const grp = sp.colorGroup ? COLOR_GROUPS[sp.colorGroup] : null;
+            const grp = sp.colorGroup ? PROPERTY_THEMES[sp.colorGroup] : null;
             return (
               <button
                 key={pr.spaceIndex}
@@ -480,7 +480,7 @@ export function GamePage() {
                 <div className="flex items-center gap-2">
                   <span
                     className="h-3.5 w-3.5 rounded-sm"
-                    style={{ backgroundColor: grp ? grp.hex : '#94A3B8' }}
+                    style={{ backgroundColor: grp ? grp.accent : '#94A3B8' }}
                   />
                   <div>
                     <div className="font-semibold text-ivory-50">{sp.name}</div>

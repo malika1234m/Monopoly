@@ -13,10 +13,15 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
     await expect(page).toHaveURL(/\/lobby/);
     await expect(page.getByText('Monopoly Exchange Lobby')).toBeVisible();
 
-    // Start a Solo Match vs AI
+    // Use one opponent so auctions finish within the test's time budget.
+    await page.getByRole('combobox').filter({
+      has: page.getByRole('option', { name: '1 AI', exact: true }),
+    }).selectOption('1');
     await page.getByTestId('play-ai-btn').click();
     await expect(page).toHaveURL(/\/match\/m_/);
-    await expect(page.getByTestId('monopoly-board')).toBeVisible();
+    const board = page.getByTestId('monopoly-board');
+    await expect(board).toBeVisible();
+    await expect(board.locator('[data-kind="street"] img')).toHaveCount(22);
 
     // Wait for our turn and roll dice (AI turns play fast at 250ms if AI goes first)
     const dice = page.getByTestId('board-roll-dice');
@@ -26,8 +31,10 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
     await expect(page.getByTestId('board-dice-result')).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
 
     // After rolling, inspect space 1 (Spice Alley) on the board
-    await page.getByTestId('board-space-1').click();
+    const spiceAlley = board.getByRole('button', { name: /Spice Alley, Sri Lanka, \$60/ });
+    await spiceAlley.click();
     await expect(page.getByRole('heading', { name: 'Spice Alley' }).first()).toBeVisible();
+    await expect(page.getByText('Sri Lanka · Old Quarter').first()).toBeVisible();
 
     // If we landed on an unowned property, test declining -> Live Auction -> passing or bidding!
     const auctionBtn = page.getByTestId('decline-property-btn');
@@ -135,6 +142,10 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(4);
+
+      await page.getByRole('button', { name: /Spice Alley, Sri Lanka, \$60/ }).tap();
+      await expect(page.getByRole('heading', { name: 'Spice Alley' }).filter({ visible: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Close deed inspector' }).tap();
 
       // Navigate to Leaderboard & Profile on Tablet viewport
       await page.setViewportSize({ width: 768, height: 1024 });
