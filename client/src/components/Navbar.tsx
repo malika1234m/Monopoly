@@ -112,10 +112,11 @@ export function Navbar() {
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   to="/profile"
+                  aria-label={`Profile for ${user.username}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-table-700 bg-table-900 px-2 py-1.5 text-xs font-medium text-ivory-50 transition hover:border-brass-500/40 sm:gap-2 sm:px-2.5 sm:text-sm"
                 >
                   <TokenIcon token={user.preferredToken} size={18} />
-                  <span className="max-w-[74px] truncate sm:max-w-[115px]">{user.username}</span>
+                  <span className="hidden max-w-[74px] truncate min-[384px]:inline sm:max-w-[115px]">{user.username}</span>
                   <span className="hidden rounded bg-brass-500/20 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-brass-300 sm:inline">
                     {user.eloRating}
                   </span>

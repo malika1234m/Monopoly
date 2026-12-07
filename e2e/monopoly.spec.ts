@@ -19,9 +19,11 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
     await expect(page.getByTestId('monopoly-board')).toBeVisible();
 
     // Wait for our turn and roll dice (AI turns play fast at 250ms if AI goes first)
-    const rollBtn = page.getByTestId('roll-dice-btn');
-    await expect(rollBtn).toBeVisible({ timeout: 20_000 });
-    await rollBtn.click();
+    const dice = page.getByTestId('board-roll-dice');
+    await expect(dice).toBeEnabled({ timeout: 20_000 });
+    await dice.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('board-dice-result')).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
 
     // After rolling, inspect space 1 (Spice Alley) on the board
     await page.getByTestId('board-space-1').click();
@@ -89,39 +91,58 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
       const roller = p1CanRoll ? p1 : p2;
       const observer = p1CanRoll ? p2 : p1;
 
-      await roller.getByTestId('roll-dice-btn').click();
+      await expect(observer.getByTestId('board-roll-dice')).toBeDisabled();
+      await roller.getByTestId('board-roll-dice').click();
       await expect(observer.getByTestId('event-log')).toContainText('rolled', { timeout: 8000 });
+
+      const roll = roller.getByTestId('board-dice-result');
+      await expect(roll).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
+      await expect(observer.getByTestId('board-dice-result')).toHaveText(await roll.innerText());
     } finally {
       await ctx1.close();
       await ctx2.close();
     }
   });
 
-  test('Mobile viewport (390x844) and Tablet viewport (768x1024) render cleanly with usable board and navigation', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    await expect(page.getByTestId('hero-play-now-btn')).toBeVisible();
-    await page.getByTestId('hero-play-now-btn').click();
-    await expect(page).toHaveURL(/\/lobby/);
+  test.describe('Touch gameplay', () => {
+    test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
-    await page.getByTestId('play-ai-btn').click();
-    await expect(page).toHaveURL(/\/match\/m_/);
-    await expect(page.getByTestId('monopoly-board')).toBeVisible();
+    test('Mobile viewport (390x844) and Tablet viewport (768x1024) render cleanly with usable board and navigation', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/');
+      await expect(page.getByTestId('hero-play-now-btn')).toBeVisible();
+      await page.getByTestId('hero-play-now-btn').click();
+      await expect(page).toHaveURL(/\/lobby/);
 
-    // Ensure no horizontal page overflow on mobile
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(4);
+      await page.getByTestId('play-ai-btn').click();
+      await expect(page).toHaveURL(/\/match\/m_/);
+      await expect(page.getByTestId('monopoly-board')).toBeVisible();
 
-    // Navigate to Leaderboard & Profile on Tablet viewport
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('/leaderboard');
-    await expect(page.getByText('Global Leaderboard')).toBeVisible();
+      const dice = page.getByTestId('board-roll-dice');
+      await expect(dice).toBeEnabled();
+      await dice.tap();
+      await expect(page.getByTestId('board-dice-result')).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
+      await expect(dice.locator('[data-value]')).toHaveCount(2);
+      const animationDuration = await dice.locator('.table-die-tumble').first().evaluate(
+        (die) => parseFloat(getComputedStyle(die).animationDuration),
+      );
+      expect(animationDuration).toBeLessThan(0.01);
 
-    await page.goto('/profile');
-    await expect(page.getByText('Player Identity')).toBeVisible();
+      // Ensure no horizontal page overflow on mobile
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(4);
+
+      // Navigate to Leaderboard & Profile on Tablet viewport
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto('/leaderboard');
+      await expect(page.getByText('Global Leaderboard')).toBeVisible();
+
+      await page.goto('/profile');
+      await expect(page.getByText('Player Identity')).toBeVisible();
+    });
   });
 });

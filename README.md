@@ -17,7 +17,7 @@ Monopoly is a browser-based property-trading game for **2–8 players**. Join th
 | **Play With Friends** | Form a party and join the public queue together. |
 | **Play Against AI** | Choose opponents and a difficulty level to practice at your own pace. |
 
-Buy properties, bid in live auctions, and assemble color groups to build houses and hotels. Trade deeds, mortgage properties when cash runs short, and work through Detention, Fortune, and Civic Fund events. The server rolls the dice, validates moves, and synchronizes the board across players.
+Buy properties, bid in live auctions, and assemble color groups to build houses and hotels. Trade deeds, mortgage properties when cash runs short, and work through Detention, Fortune, and Civic Fund events. Tap or click the 3D dice on your turn, or focus them and press Enter or Space. The server determines the result and shares it with everyone at the table.
 
 ## Run it locally
 
