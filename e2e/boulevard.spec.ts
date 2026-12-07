@@ -1,0 +1,127 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('Boulevard Global Multiplayer Platform — Complete E2E Journeys', () => {
+  test('Landing page -> Guest Play Now -> Solo AI Match -> Roll Dice -> Buy/Auction -> Inspect Deed -> Refresh Reconnect', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 860 });
+    await page.goto('/');
+
+    await expect(page.getByText('Claim the Skyline.')).toBeVisible();
+    await page.getByTestId('hero-play-now-btn').click();
+
+    await expect(page).toHaveURL(/\/lobby/);
+    await expect(page.getByText('Boulevard Exchange Lobby')).toBeVisible();
+
+    // Start a Solo Match vs AI
+    await page.getByTestId('play-ai-btn').click();
+    await expect(page).toHaveURL(/\/match\/m_/);
+    await expect(page.getByTestId('boulevard-board')).toBeVisible();
+
+    // Wait for our turn and roll dice (AI turns play fast at 250ms if AI goes first)
+    const rollBtn = page.getByTestId('roll-dice-btn');
+    await expect(rollBtn).toBeVisible({ timeout: 20_000 });
+    await rollBtn.click();
+
+    // After rolling, inspect space 1 (Spice Alley) on the board
+    await page.getByTestId('board-space-1').click();
+    await expect(page.getByRole('heading', { name: 'Spice Alley' }).first()).toBeVisible();
+
+    // If we landed on an unowned property, test declining -> Live Auction -> passing or bidding!
+    const auctionBtn = page.getByTestId('decline-property-btn');
+    if (await auctionBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await auctionBtn.click();
+      await expect(page.getByTestId('auction-modal')).toBeVisible();
+      await page.getByTestId('auction-bid-plus-10').click();
+    }
+
+    // Open Trade Studio modal and verify it opens cleanly
+    const tradeBtn = page.getByTestId('open-trade-btn');
+    if (await tradeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await tradeBtn.click();
+      await expect(page.getByTestId('trade-modal')).toBeVisible();
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
+    }
+
+    // Browser refresh mid-game must seamlessly preserve state & reconnect!
+    const matchUrl = page.url();
+    await page.reload();
+    await expect(page).toHaveURL(matchUrl);
+    await expect(page.getByTestId('boulevard-board')).toBeVisible();
+    await expect(page.getByTestId('players-roster')).toBeVisible();
+  });
+
+  test('Two real players in separate browser contexts match via Global Public Quick Match and sync dice rolls live', async ({
+    browser,
+  }) => {
+    const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p1 = await ctx1.newPage();
+    const p2 = await ctx2.newPage();
+
+    try {
+      // Player 1 enters as Guest via Landing -> Lobby
+      await p1.goto('/');
+      await p1.getByTestId('hero-play-now-btn').click();
+      await expect(p1).toHaveURL(/\/lobby/);
+
+      // Player 2 enters as Guest via Landing -> Lobby
+      await p2.goto('/');
+      await p2.getByTestId('hero-play-now-btn').click();
+      await expect(p2).toHaveURL(/\/lobby/);
+
+      // Both press Quick Match in the public global queue
+      await p1.getByTestId('quick-match-btn').click();
+      await expect(p1.getByTestId('matchmaking-status-banner')).toBeVisible();
+
+      await p2.getByTestId('quick-match-btn').click();
+
+      // Both players automatically land in the exact same real-time match URL!
+      await expect(p1).toHaveURL(/\/match\/m_/, { timeout: 15_000 });
+      await expect(p2).toHaveURL(/\/match\/m_/, { timeout: 15_000 });
+      expect(p1.url()).toBe(p2.url());
+
+      await expect(p1.getByTestId('boulevard-board')).toBeVisible();
+      await expect(p2.getByTestId('boulevard-board')).toBeVisible();
+
+      // Determine whose turn it is, roll dice, and verify the other player receives the event live!
+      const p1CanRoll = await p1.getByTestId('roll-dice-btn').isVisible({ timeout: 2500 }).catch(() => false);
+      const roller = p1CanRoll ? p1 : p2;
+      const observer = p1CanRoll ? p2 : p1;
+
+      await roller.getByTestId('roll-dice-btn').click();
+      await expect(observer.getByTestId('event-log')).toContainText('rolled', { timeout: 8000 });
+    } finally {
+      await ctx1.close();
+      await ctx2.close();
+    }
+  });
+
+  test('Mobile viewport (390x844) and Tablet viewport (768x1024) render cleanly with usable board and navigation', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByTestId('hero-play-now-btn')).toBeVisible();
+    await page.getByTestId('hero-play-now-btn').click();
+    await expect(page).toHaveURL(/\/lobby/);
+
+    await page.getByTestId('play-ai-btn').click();
+    await expect(page).toHaveURL(/\/match\/m_/);
+    await expect(page.getByTestId('boulevard-board')).toBeVisible();
+
+    // Ensure no horizontal page overflow on mobile
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(4);
+
+    // Navigate to Leaderboard & Profile on Tablet viewport
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto('/leaderboard');
+    await expect(page.getByText('Global Leaderboard')).toBeVisible();
+
+    await page.goto('/profile');
+    await expect(page.getByText('Player Identity')).toBeVisible();
+  });
+});

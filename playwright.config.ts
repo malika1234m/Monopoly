@@ -1,0 +1,52 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { defineConfig } from '@playwright/test';
+
+function findLocalChromium(): string | undefined {
+  const cacheDir = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
+  if (!fs.existsSync(cacheDir)) return undefined;
+  const entries = fs.readdirSync(cacheDir).filter((d) => d.startsWith('chromium-')).sort().reverse();
+  for (const dir of entries) {
+    const candidates = [
+      path.join(cacheDir, dir, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
+      path.join(cacheDir, dir, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+      path.join(cacheDir, dir, 'chrome-mac-arm64', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+    ];
+    for (const c of candidates) {
+      if (fs.existsSync(c)) return c;
+    }
+  }
+  return undefined;
+}
+
+const executablePath = findLocalChromium();
+
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 45_000,
+  expect: { timeout: 12_000 },
+  fullyParallel: false,
+  workers: 1,
+  use: {
+    baseURL: 'http://127.0.0.1:5174',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    launchOptions: executablePath ? { executablePath } : undefined,
+  },
+  webServer: [
+    {
+      command:
+        'DATABASE_URL=sqlite://:memory: PORT=4000 QUICK_MATCH_MIN_WAIT_MS=600 ONLINE_MATCH_MIN_WAIT_MS=800 MATCHMAKING_TICK_MS=300 AI_THINK_MS=250 npm --workspace=server run start',
+      url: 'http://127.0.0.1:4000/health',
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: 'npm --workspace=client run dev -- --host 127.0.0.1 --port 5174 --strictPort',
+      url: 'http://127.0.0.1:5174',
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+  ],
+});

@@ -1,0 +1,51 @@
+# Git & GitHub metadata
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.github
+
+# Dependencies & build outputs (rebuilt cleanly inside Docker)
+**/node_modules
+**/dist
+build
+*.tsbuildinfo
+.vite
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases & runtime data
+server/data
+data
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Tests, reports, & documentation
+e2e
+playwright.config.ts
+test-results
+playwright-report
+blob-report
+coverage
+docs
+*.md
+LICENSE
+
+# Logs, editors, OS, & temporary files
+logs
+*.log
+.DS_Store
+._*
+Thumbs.db
+.vscode
+.idea
+tmp
+temp
+.tmp
