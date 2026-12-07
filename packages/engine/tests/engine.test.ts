@@ -56,7 +56,7 @@ function makeStandardGame(playerCount = 3, seed = 100): GameState {
   });
 }
 
-describe('@boulevard/engine — Board & Setup', () => {
+describe('@monopoly/engine — Board & Setup', () => {
   it('defines all 40 distinct board spaces and 16+16 original event cards', () => {
     expect(BOARD_SPACES).toHaveLength(40);
     expect(BOARD_SPACES.map((s) => s.index)).toEqual(Array.from({ length: 40 }, (_, i) => i));
@@ -81,7 +81,7 @@ describe('@boulevard/engine — Board & Setup', () => {
   });
 });
 
-describe('@boulevard/engine — Dice, Movement, Doubles, and Start Salary', () => {
+describe('@monopoly/engine — Dice, Movement, Doubles, and Start Salary', () => {
   it('moves player accurately and awards $200 on passing Grand Start', () => {
     let state = makeStandardGame(2);
     state.players[0].position = 37; // Crown Spire
@@ -126,7 +126,7 @@ describe('@boulevard/engine — Dice, Movement, Doubles, and Start Salary', () =
   });
 });
 
-describe('@boulevard/engine — Property Purchasing & Live Auctions', () => {
+describe('@monopoly/engine — Property Purchasing & Live Auctions', () => {
   it('allows buying unowned property and blocks purchase when cash is insufficient', () => {
     const state = makeStandardGame(2);
     const rolled = applyAction(state, { type: 'ROLL_DICE', playerId: 'p1' }, new FixedRNG([1, 2]), 2000);
@@ -193,7 +193,7 @@ describe('@boulevard/engine — Property Purchasing & Live Auctions', () => {
   });
 });
 
-describe('@boulevard/engine — Exhaustive Rent Calculations', () => {
+describe('@monopoly/engine — Exhaustive Rent Calculations', () => {
   it('computes base street rent, monopoly double rent (even with sibling mortgaged), houses 1-4, and hotel', () => {
     const state = makeStandardGame(2);
     // Single ownership: Imperial Summit (39) base rent = 50
@@ -244,7 +244,7 @@ describe('@boulevard/engine — Exhaustive Rent Calculations', () => {
   });
 });
 
-describe('@boulevard/engine — Houses, Hotels, Even Building, Scarcity & Mortgages', () => {
+describe('@monopoly/engine — Houses, Hotels, Even Building, Scarcity & Mortgages', () => {
   it('enforces complete group, no mortgaged properties in group, even building, 32/12 limits, and hotel downgrade', () => {
     let state = makeStandardGame(2);
     state.properties[1].ownerId = 'p1';
@@ -307,7 +307,7 @@ describe('@boulevard/engine — Houses, Hotels, Even Building, Scarcity & Mortga
   });
 });
 
-describe('@boulevard/engine — Trading System', () => {
+describe('@monopoly/engine — Trading System', () => {
   it('executes atomic multi-asset trades, enforces 10% mortgaged transfer fee, and forbids trading groups with buildings', () => {
     const state = makeStandardGame(2);
     state.properties[1].ownerId = 'p1';
@@ -369,7 +369,7 @@ describe('@boulevard/engine — Trading System', () => {
   });
 });
 
-describe('@boulevard/engine — Detention (Jail) Mechanics', () => {
+describe('@monopoly/engine — Detention (Jail) Mechanics', () => {
   it('supports paying bail, using a release card, escaping on doubles, and forced 3rd-turn release', () => {
     // 1. Pay bail
     const s1 = makeStandardGame(2);
@@ -414,7 +414,7 @@ describe('@boulevard/engine — Detention (Jail) Mechanics', () => {
   });
 });
 
-describe('@boulevard/engine — Event Cards, Bankruptcy & Full AI Game', () => {
+describe('@monopoly/engine — Event Cards, Bankruptcy & Full AI Game', () => {
   it('handles debt resolution, liquidation recovery, bankruptcy to player, and bankruptcy to bank with auctions', () => {
     // Player owes $2000 hotel rent on Imperial Summit to p2 -> enters DEBT_RESOLUTION
     const state = makeStandardGame(3);

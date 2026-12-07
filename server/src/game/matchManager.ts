@@ -13,7 +13,7 @@ import {
   type RNG,
   type RulesetConfig,
   type TokenId,
-} from '@boulevard/engine';
+} from '@monopoly/engine';
 import type { Repository, UserMatchUpdate } from '../db/repository.js';
 import { ActionIdempotencyGuard, CryptoRNG, generateId } from '../security.js';
 import type { QueuedMember } from '../matchmaking/matchmaker.js';

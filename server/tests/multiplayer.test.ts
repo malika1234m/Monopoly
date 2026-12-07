@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { io as ioClient, type Socket } from 'socket.io-client';
-import { SeededRNG, type GameState } from '@boulevard/engine';
+import { SeededRNG, type GameState } from '@monopoly/engine';
 import { buildServer, type BuiltServer } from '../src/app.js';
 
 function waitForEvent<T>(socket: Socket, event: string, timeoutMs = 6000): Promise<T> {
@@ -50,7 +50,7 @@ function connectSocket(baseUrl: string, token: string): Promise<Socket> {
   });
 }
 
-describe('Boulevard Authoritative Multiplayer Server Integration', () => {
+describe('Monopoly Authoritative Multiplayer Server Integration', () => {
   let server: BuiltServer;
   let baseUrl: string;
 

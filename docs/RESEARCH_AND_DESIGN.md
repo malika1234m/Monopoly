@@ -1,8 +1,8 @@
-# Boulevard — Research Report & Technical Architecture
+# Monopoly — Research Report & Technical Architecture
 
 ## 1. Project Scope & Monorepo Structure
 
-**Boulevard** is designed as a standalone, production-ready TypeScript monorepo (`packages/engine`, `server`, `client`, and `e2e`) delivering a server-authoritative, browser-based global multiplayer property-trading platform with zero external service dependencies required for local development and full PostgreSQL + Redis horizontal scaling for production.
+**Monopoly** is a TypeScript monorepo (`packages/engine`, `server`, `client`, and `e2e`) delivering a server-authoritative, browser-based global multiplayer property-trading platform with embedded SQLite for local development and PostgreSQL and Redis support for self-hosting.
 
 ---
 
@@ -50,7 +50,7 @@ Core mechanics verified against official classic rules:
 
 Under copyright and trademark law, game mechanics are not copyrightable, but Hasbro's **MONOPOLY** trademark, Mr. Monopoly character, board artwork, Atlantic City / London street names, and proprietary Chance/Community Chest card wording are strictly protected.
 
-**Boulevard** is built as a 100% original commercial brand:
+The original project was developed under the Boulevard name:
 - **Name**: **Boulevard** (*Global Property Trading*)
 - **Original 40-Space World-District Board**: Spice Alley, Lantern Lane, Harbor Promenade, Coral Quay, Lighthouse Row, Velvet Square, Conservatory Walk, Opera Terrace, Artisan Quarter, Foundry Plaza, Clocktower Avenue, Embassy Row, Botanical Crescent, Meridian Plaza, Sunstone Drive, Golden Gate Walk, Pavilion Heights, Emerald Boulevard, Sovereign Park, Grand Exchange, Crown Spire, Imperial Summit; 4 Transit Hubs (Northern Line, Eastern Express, Southern Rail, Western Metro); 2 Utilities (Solar Grid, Aqua Works); original corners (Grand Start, Detention/Visiting, City Commons, Go to Detention).
 - **Original Decks**: 16 **Fortune** cards and 16 **Civic Fund** cards with completely original prose and artwork.
@@ -61,7 +61,7 @@ Under copyright and trademark law, game mechanics are not copyrightable, but Has
 ## 3. Target System Architecture
 
 ```
-boulevard/
+Monopoly/
 ├── packages/
 │   └── engine/          # Pure, deterministic TypeScript game rules + AI engine (Vitest)
 ├── server/              # Authoritative Fastify + Socket.IO server

@@ -1,5 +1,5 @@
 {
-  "name": "@boulevard/client",
+  "name": "@monopoly/client",
   "version": "1.0.0",
   "license": "MIT",
   "private": true,
@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@boulevard/engine": "*",
+    "@monopoly/engine": "*",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",

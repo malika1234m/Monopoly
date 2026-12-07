@@ -1,4 +1,4 @@
-import type { TokenId } from '@boulevard/engine';
+import type { TokenId } from '@monopoly/engine';
 import { generateId } from '../security.js';
 
 export type QueueMode = 'online' | 'quick';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Gavel, Timer } from 'lucide-react';
-import { BOARD_SPACES, COLOR_GROUPS, type GameState } from '@boulevard/engine';
+import { BOARD_SPACES, COLOR_GROUPS, type GameState } from '@monopoly/engine';
 import { TokenIcon } from './BrandAndTokens';
 
 interface AuctionModalProps {

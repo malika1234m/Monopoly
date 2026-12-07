@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { AVAILABLE_TOKENS, type TokenId } from '@boulevard/engine';
+import { AVAILABLE_TOKENS, type TokenId } from '@monopoly/engine';
 import { useApp } from '../context/AppContext';
 import { REGIONS, detectDefaultRegion } from '../lib/api';
 import { TokenIcon } from './BrandAndTokens';
@@ -55,12 +55,12 @@ export function AuthModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Enter Boulevard"
+      aria-label="Enter Monopoly"
       data-testid="auth-modal"
     >
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-brass-500/35 bg-table-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-table-700 px-5 py-4">
-          <h2 className="font-display text-xl font-bold text-ivory-50">Enter Boulevard</h2>
+          <h2 className="font-display text-xl font-bold text-ivory-50">Enter Monopoly</h2>
           <button
             type="button"
             onClick={onClose}

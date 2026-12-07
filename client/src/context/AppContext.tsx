@@ -12,7 +12,7 @@ import {
   type UserProfile,
 } from '../lib/api';
 import { sounds } from '../audio/sounds';
-import type { TokenId } from '@boulevard/engine';
+import type { TokenId } from '@monopoly/engine';
 
 export interface ToastItem {
   id: string;

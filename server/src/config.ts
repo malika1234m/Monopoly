@@ -43,7 +43,7 @@ export function loadConfig(overrides?: Partial<ServerConfig>): ServerConfig {
       config.jwtSecret.includes('replace-with-a-cryptographically-random'))
   ) {
     console.warn(
-      '[boulevard] WARNING: Using a placeholder JWT_SECRET in production. Set a strong random 32+ character JWT_SECRET in your environment.',
+      '[monopoly] WARNING: Using a placeholder JWT_SECRET in production. Set a strong random 32+ character JWT_SECRET in your environment.',
     );
   }
 

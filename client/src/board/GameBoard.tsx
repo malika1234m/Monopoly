@@ -17,7 +17,7 @@ import {
   COLOR_GROUPS,
   type BoardSpace,
   type GameState,
-} from '@boulevard/engine';
+} from '@monopoly/engine';
 import { TokenIcon } from '../components/BrandAndTokens';
 
 function getGridCoords(index: number): { col: number; row: number; side: 'bottom' | 'left' | 'top' | 'right' | 'corner' } {
@@ -126,7 +126,7 @@ export function GameBoard({
   return (
     <div
       className="relative mx-auto aspect-square w-full max-w-[min(100%,calc(100dvh-165px))] select-none rounded-2xl border border-brass-500/35 bg-table-950 p-1 shadow-board sm:p-1.5"
-      data-testid="boulevard-board"
+      data-testid="monopoly-board"
     >
       <div
         className="grid h-full w-full gap-[1.5px] bg-brass-500/20"
@@ -286,7 +286,7 @@ export function GameBoard({
           <div className="flex w-full max-w-sm flex-col items-center justify-center gap-3 text-center">
             <div className="flex flex-col items-center">
               <span className="font-display text-xl font-bold tracking-[0.18em] text-brass-400/90 sm:text-2xl">
-                BOULEVARD
+                MONOPOLY
               </span>
               <span className="text-[10px] uppercase tracking-[0.24em] text-ivory-200/50">
                 {state.ruleset.preset === 'quick' ? 'Quick Exchange' : 'Classic Exchange'}
