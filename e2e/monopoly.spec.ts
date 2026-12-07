@@ -36,12 +36,14 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
     await expect(page.getByRole('heading', { name: 'Spice Alley' }).first()).toBeVisible();
     await expect(page.getByText('Sri Lanka · Old Quarter').first()).toBeVisible();
 
-    // If we landed on an unowned property, test declining -> Live Auction -> passing or bidding!
+    // Resolve the auction before opening the trade dialog.
     const auctionBtn = page.getByTestId('decline-property-btn');
     if (await auctionBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
       await auctionBtn.click();
-      await expect(page.getByTestId('auction-modal')).toBeVisible();
-      await page.getByTestId('auction-bid-plus-10').click();
+      const auction = page.getByTestId('auction-modal');
+      await expect(auction).toBeVisible();
+      await auction.getByTestId('auction-pass-btn').click();
+      await expect(auction).toBeHidden();
     }
 
     // Open Trade Studio modal and verify it opens cleanly
