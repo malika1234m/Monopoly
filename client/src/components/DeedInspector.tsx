@@ -8,7 +8,7 @@ import {
   canUnmortgageSpace,
   getUnmortgageCost,
   type GameState,
-} from '@boulevard/engine';
+} from '@monopoly/engine';
 
 interface DeedInspectorProps {
   state: GameState;

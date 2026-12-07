@@ -13,10 +13,10 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { BOARD_SPACES, COLOR_GROUPS } from '@boulevard/engine';
+import { BOARD_SPACES, COLOR_GROUPS } from '@monopoly/engine';
 import { useApp } from '../context/AppContext';
 import { fetchLeaderboard, type LeaderboardRow } from '../lib/api';
-import { BoulevardLogo, TokenIcon } from '../components/BrandAndTokens';
+import { MonopolyLogo, TokenIcon } from '../components/BrandAndTokens';
 
 function AnimatedBoardPreview() {
   const [tick, setTick] = useState(0);
@@ -88,7 +88,7 @@ function AnimatedBoardPreview() {
           className="table-grid-bg flex flex-col items-center justify-center gap-2 rounded-xl border border-brass-500/20 bg-table-900/95 p-4 text-center"
         >
           <span className="font-display text-xl font-bold tracking-[0.16em] text-brass-400">
-            BOULEVARD
+            MONOPOLY
           </span>
           <p className="text-xs text-ivory-200/75">
             40 Original Districts • Live Auctions • Global Matchmaking
@@ -346,9 +346,9 @@ export function LandingPage() {
 
       <footer className="border-t border-table-800 bg-table-950 py-8 text-xs text-ivory-200/55">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4">
-          <BoulevardLogo compact />
+          <MonopolyLogo compact />
           <p>
-            Boulevard is an original property-trading game platform. Not affiliated with or endorsed
+            Monopoly is an original property-trading game platform. Not affiliated with or endorsed
             by Hasbro.
           </p>
           <div className="flex gap-4">

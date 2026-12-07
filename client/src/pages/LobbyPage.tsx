@@ -269,7 +269,7 @@ export function LobbyPage() {
             Global Public Matchmaking
           </p>
           <h1 className="mt-1 font-display text-3xl font-bold text-ivory-50">
-            Boulevard Exchange Lobby
+            Monopoly Exchange Lobby
           </h1>
         </div>
 

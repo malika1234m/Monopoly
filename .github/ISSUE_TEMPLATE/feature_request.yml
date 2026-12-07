@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: Problem or Opportunity
-      description: What problem does this solve, or how would it improve Boulevard?
+      description: What problem does this solve, or how would it improve Monopoly?
     validations:
       required: true
   - type: textarea

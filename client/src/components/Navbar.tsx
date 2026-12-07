@@ -14,7 +14,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BoulevardLogo, TokenIcon } from './BrandAndTokens';
+import { MonopolyLogo, TokenIcon } from './BrandAndTokens';
 import { AuthModal } from './AuthModal';
 
 export function Navbar() {
@@ -55,8 +55,8 @@ export function Navbar() {
       <header className="sticky top-0 z-40 border-b border-brass-500/20 bg-table-950/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <Link to="/" aria-label="Boulevard Home" className="shrink-0">
-              <BoulevardLogo compact />
+            <Link to="/" aria-label="Monopoly Home" className="shrink-0">
+              <MonopolyLogo compact />
             </Link>
             <nav className="hidden items-center gap-1 md:flex">
               {navItem('/lobby', 'Play Lobby', <Globe2 className="h-4 w-4" />)}

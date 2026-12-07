@@ -13,7 +13,7 @@ import {
   type GameState,
   type RNG,
   type TokenId,
-} from '@boulevard/engine';
+} from '@monopoly/engine';
 import { loadConfig, type ServerConfig } from './config.js';
 import { createRepository, type Repository, type UserRecord } from './db/repository.js';
 import { PresenceManager } from './cache/presence.js';

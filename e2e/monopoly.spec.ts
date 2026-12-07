@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Boulevard Global Multiplayer Platform — Complete E2E Journeys', () => {
+test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', () => {
   test('Landing page -> Guest Play Now -> Solo AI Match -> Roll Dice -> Buy/Auction -> Inspect Deed -> Refresh Reconnect', async ({
     page,
   }) => {
@@ -11,12 +11,12 @@ test.describe('Boulevard Global Multiplayer Platform — Complete E2E Journeys',
     await page.getByTestId('hero-play-now-btn').click();
 
     await expect(page).toHaveURL(/\/lobby/);
-    await expect(page.getByText('Boulevard Exchange Lobby')).toBeVisible();
+    await expect(page.getByText('Monopoly Exchange Lobby')).toBeVisible();
 
     // Start a Solo Match vs AI
     await page.getByTestId('play-ai-btn').click();
     await expect(page).toHaveURL(/\/match\/m_/);
-    await expect(page.getByTestId('boulevard-board')).toBeVisible();
+    await expect(page.getByTestId('monopoly-board')).toBeVisible();
 
     // Wait for our turn and roll dice (AI turns play fast at 250ms if AI goes first)
     const rollBtn = page.getByTestId('roll-dice-btn');
@@ -47,7 +47,7 @@ test.describe('Boulevard Global Multiplayer Platform — Complete E2E Journeys',
     const matchUrl = page.url();
     await page.reload();
     await expect(page).toHaveURL(matchUrl);
-    await expect(page.getByTestId('boulevard-board')).toBeVisible();
+    await expect(page.getByTestId('monopoly-board')).toBeVisible();
     await expect(page.getByTestId('players-roster')).toBeVisible();
   });
 
@@ -81,8 +81,8 @@ test.describe('Boulevard Global Multiplayer Platform — Complete E2E Journeys',
       await expect(p2).toHaveURL(/\/match\/m_/, { timeout: 15_000 });
       expect(p1.url()).toBe(p2.url());
 
-      await expect(p1.getByTestId('boulevard-board')).toBeVisible();
-      await expect(p2.getByTestId('boulevard-board')).toBeVisible();
+      await expect(p1.getByTestId('monopoly-board')).toBeVisible();
+      await expect(p2.getByTestId('monopoly-board')).toBeVisible();
 
       // Determine whose turn it is, roll dice, and verify the other player receives the event live!
       const p1CanRoll = await p1.getByTestId('roll-dice-btn').isVisible({ timeout: 2500 }).catch(() => false);
@@ -108,7 +108,7 @@ test.describe('Boulevard Global Multiplayer Platform — Complete E2E Journeys',
 
     await page.getByTestId('play-ai-btn').click();
     await expect(page).toHaveURL(/\/match\/m_/);
-    await expect(page.getByTestId('boulevard-board')).toBeVisible();
+    await expect(page.getByTestId('monopoly-board')).toBeVisible();
 
     // Ensure no horizontal page overflow on mobile
     const overflow = await page.evaluate(

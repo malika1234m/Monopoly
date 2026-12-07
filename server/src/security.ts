@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import type { RNG } from '@boulevard/engine';
+import type { RNG } from '@monopoly/engine';
 
 export class CryptoRNG implements RNG {
   nextInt(min: number, max: number): number {

@@ -1,6 +1,6 @@
-import type { TokenId } from '@boulevard/engine';
+import type { TokenId } from '@monopoly/engine';
 
-export function BoulevardLogo({ compact = false }: { compact?: boolean }) {
+export function MonopolyLogo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <svg
@@ -22,18 +22,17 @@ export function BoulevardLogo({ compact = false }: { compact?: boolean }) {
           strokeWidth="2"
         />
         <path
-          d="M11 28V12H21.5C24.5 12 26.5 13.7 26.5 16.3C26.5 18.1 25.4 19.4 23.8 19.9C25.9 20.4 27.4 22 27.4 24.1C27.4 26.7 25.1 28 21.8 28H11Z"
+          d="M11 28V12L20 22L29 12V28"
           stroke="#E5BE6F"
-          strokeWidth="2.2"
+          strokeWidth="2.5"
+          strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <path d="M15.5 16.2H20.8C21.9 16.2 22.5 16.7 22.5 17.5C22.5 18.3 21.9 18.8 20.8 18.8H15.5V16.2Z" fill="#D4A853" />
-        <path d="M15.5 21.7H21.2C22.5 21.7 23.2 22.3 23.2 23.2C23.2 24.1 22.5 24.7 21.2 24.7H15.5V21.7Z" fill="#D4A853" />
         <circle cx="31" cy="10" r="2.2" fill="#34D399" />
       </svg>
       <div className="flex flex-col leading-none">
         <span className="font-display text-lg font-bold tracking-wider text-ivory-50">
-          BOULEVARD
+          MONOPOLY
         </span>
         {!compact && (
           <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-brass-400">

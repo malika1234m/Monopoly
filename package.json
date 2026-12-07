@@ -1,7 +1,7 @@
 {
-  "name": "boulevard-monorepo",
+  "name": "monopoly-monorepo",
   "version": "1.0.0",
-  "description": "Boulevard — Server-authoritative global multiplayer property-trading board game platform",
+  "description": "Monopoly — Server-authoritative global multiplayer property-trading board game platform",
   "license": "MIT",
   "private": true,
   "engines": {

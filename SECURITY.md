@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in **Boulevard** — such as an authentication/JWT bypass, server-authoritative game-state exploit, WebSocket abuse, injection flaw, or data exposure — **please do not open a public GitHub issue**.
+If you discover a security vulnerability in **Monopoly** — such as an authentication/JWT bypass, server-authoritative game-state exploit, WebSocket abuse, injection flaw, or data exposure — **please do not open a public GitHub issue**.
 
 Instead, please report it privately using **GitHub Security Advisories** ("Report a vulnerability" under the repository's **Security** tab) with:
 
@@ -14,7 +14,7 @@ We will acknowledge reports as quickly as possible and coordinate a fix before p
 
 ## Production Deployment Security Checklist
 
-When self-hosting Boulevard in production:
+When self-hosting Monopoly in production:
 
 - Set a cryptographically random `JWT_SECRET` (32+ characters) — never deploy with the example placeholder value.
 - Use strong, unique `POSTGRES_PASSWORD` credentials and restrict PostgreSQL and Redis ports to private networks.
