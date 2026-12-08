@@ -47,6 +47,7 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?Define a strong JWT_SECRET in .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
       RECONNECT_GRACE_MS: ${RECONNECT_GRACE_MS:-60000}
       MATCHMAKING_TICK_MS: ${MATCHMAKING_TICK_MS:-500}
       AI_THINK_MS: ${AI_THINK_MS:-850}
@@ -55,7 +56,7 @@ services:
     ports:
       - "127.0.0.1:4000:4000"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/ready"]
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:4000/ready"]
       interval: 15s
       timeout: 5s
       retries: 5

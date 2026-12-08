@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -22,6 +23,7 @@ import (
 
 type Config struct {
 	Origins                                              []string
+	TrustedProxyCIDRs                                    []netip.Prefix
 	QuickWait, OnlineWait, Tick, AIThink, ReconnectGrace time.Duration
 	Secret                                               []byte
 }

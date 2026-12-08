@@ -224,14 +224,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     sock.on('session:ready', activateSocket);
-    sock.on('connect', () => {
-      // Cached or staged clients can still connect to the original Node server.
-      void apiRequest<{ service: string }>('/health').then(({ service }) => {
-        if (service === 'boulevard-server') activateSocket();
-      }).catch(() => {
-        // Go connections become usable when session:ready arrives.
-      });
-    });
 
     sock.on('disconnect', () => {
       socketReady = false;

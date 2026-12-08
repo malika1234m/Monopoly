@@ -31,14 +31,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build the frontend and legacy comparison server
-        run: npm run build:client && npm run build:server:legacy
+      - name: Build the frontend
+        run: npm run build:client
 
       - name: Typecheck all workspaces
         run: npm run typecheck
 
-      - name: Run client rules and legacy compatibility tests
-        run: npm run test:engine && npm run test:server:legacy
+      - name: Run client rules tests
+        run: npm run test:engine
 
   go-backend:
     name: Go backend, PostgreSQL and Redis
@@ -83,25 +83,12 @@ jobs:
     name: Playwright E2E Tests
     needs: [build-and-test, go-backend]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_PASSWORD: ci-postgres
-          POSTGRES_DB: monopoly_ci
-        ports:
-          - 5432:5432
-        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    timeout-minutes: 20
     env:
-      DATABASE_URL: postgres://postgres:ci-postgres@127.0.0.1:5432/monopoly_ci?sslmode=disable
-      REDIS_URL: redis://127.0.0.1:6379
       JWT_SECRET: ci-fixture-session-key-is-for-test-use-only
+      POSTGRES_PASSWORD: ci-postgres
+      CORS_ORIGINS: http://127.0.0.1:3001
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3001
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -112,25 +99,21 @@ jobs:
           node-version: 20
           cache: npm
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-
       - name: Install dependencies
         run: npm ci
-
-      - name: Build the frontend
-        run: npm run build:client
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Build the Go server
-        run: cd backend && go build ./...
+      - name: Build and start the Compose stack
+        run: docker compose up -d --build --wait
 
       - name: Run Playwright E2E suite
         run: npm run test:e2e
+
+      - name: Print service logs on failure
+        if: ${{ failure() }}
+        run: docker compose logs --tail=100
 
       - name: Upload Playwright report on failure
         if: ${{ !cancelled() && failure() }}

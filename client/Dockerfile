@@ -5,9 +5,8 @@ ENV VITE_API_URL=$VITE_API_URL
 RUN --mount=type=bind,target=/source \
     --mount=type=secret,id=npm_ca \
     if [ -f /run/secrets/npm_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; fi; \
-    mkdir -p /build/packages /build/server && \
+    mkdir -p /build/packages && \
     cp /source/package.json /source/package-lock.json /build/ && \
-    cp /source/server/package.json /build/server/ && \
     cp -R /source/packages/engine /build/packages/engine && \
     cp -R /source/client /build/client && \
     cd /build && \

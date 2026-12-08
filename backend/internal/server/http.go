@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"net/mail"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -82,7 +82,7 @@ type sessionInput struct {
 }
 
 func (s *Server) session(w http.ResponseWriter, r *http.Request, mode string) {
-	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip := clientIP(r, s.Config.TrustedProxyCIDRs)
 	if !s.withinLimit(r.Context(), "session:"+mode+":"+ip, 25, time.Minute) {
 		fail(w, 429, "please wait before trying again")
 		return
@@ -163,6 +163,26 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request, mode string) {
 		return
 	}
 	reply(w, status, object{"token": raw, "user": user})
+}
+
+func clientIP(r *http.Request, proxies []netip.Prefix) string {
+	peer, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil {
+		return "unknown"
+	}
+	ip := peer.Addr().Unmap()
+	forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(forwarded) - 1; i >= 0; i-- {
+		if !slices.ContainsFunc(proxies, func(p netip.Prefix) bool { return p.Contains(ip) }) {
+			break
+		}
+		hop, err := netip.ParseAddr(strings.TrimSpace(forwarded[i]))
+		if err != nil || hop.Zone() != "" {
+			break
+		}
+		ip = hop.Unmap()
+	}
+	return ip.String()
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {

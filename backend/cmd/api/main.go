@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strconv"
@@ -92,8 +93,18 @@ func run(log *slog.Logger) error {
 	for i := range origins {
 		origins[i] = strings.TrimSpace(origins[i])
 	}
+	var proxies []netip.Prefix
+	if value := strings.TrimSpace(os.Getenv("TRUSTED_PROXY_CIDRS")); value != "" {
+		for _, cidr := range strings.Split(value, ",") {
+			proxy, err := netip.ParsePrefix(strings.TrimSpace(cidr))
+			if err != nil {
+				return fmt.Errorf("invalid TRUSTED_PROXY_CIDRS: %w", err)
+			}
+			proxies = append(proxies, proxy)
+		}
+	}
 	app, err := server.New(ctx, db, cache, server.Config{
-		Origins: origins, Secret: []byte(secret),
+		Origins: origins, TrustedProxyCIDRs: proxies, Secret: []byte(secret),
 		QuickWait: milliseconds("QUICK_MATCH_MIN_WAIT_MS", 4000), OnlineWait: milliseconds("ONLINE_MATCH_MIN_WAIT_MS", 8000),
 		Tick: milliseconds("MATCHMAKING_TICK_MS", 500), AIThink: milliseconds("AI_THINK_MS", 850),
 		ReconnectGrace: milliseconds("RECONNECT_GRACE_MS", 60000),

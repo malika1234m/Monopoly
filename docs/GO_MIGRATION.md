@@ -4,7 +4,7 @@
 
 The GitHub repository search found one matching project, [malika1234m/Monopoly](https://github.com/malika1234m/Monopoly). The default branch is `master`. The migration branch starts from `malika1234m/colorful-board` at `6835c3e`, which includes the open board redesign and the same Node backend as `master`.
 
-Fastify exposes the REST API in `server/src/app.ts`. Socket.IO handles authentication during connection setup and broadcasts authoritative snapshots and events. The React app consumes these contracts in `client/src/lib/api.ts`, `AppContext.tsx`, `LobbyPage.tsx`, and `GamePage.tsx`. The TypeScript engine is also imported by the browser for board metadata and previews of available actions. It does not decide the outcome of requests.
+The [pre-migration release](https://github.com/malika1234m/Monopoly/tree/6835c3e) used Fastify for REST and Socket.IO for session authentication and game broadcasts. The React app consumes these contracts in `client/src/lib/api.ts`, `AppContext.tsx`, `LobbyPage.tsx`, and `GamePage.tsx`. The TypeScript engine still supplies board metadata and action previews to the browser.
 
 `server/src/db/repository.ts` implements the same repository twice for PostgreSQL and SQL.js. The schema stores users, match snapshots, individual match participants, chat, blocks, and reports. Matches refer to winning users when applicable. Match participants include AI identities, which are not user accounts. The two stores use the same table and column names. HTTP responses exclude password hashes. Existing JWTs use HS256 and issuer `boulevard`, and account passwords use bcrypt. Logout currently clears the client token. There are no payment, password-reset, or refresh-token endpoints.
 
@@ -45,13 +45,13 @@ Keep existing tables and bcrypt credentials. Use additive migrations and rehears
 | `internal/realtime` | Redis presence and Socket.IO event fan-out |
 | `internal/server` | HTTP and Socket.IO handlers, match authorization, and automation |
 
-Go is the default API for Compose, local startup, the repository build and tests, and Playwright. The legacy server is available only through its explicit development and test commands for comparison during cutover. The TypeScript engine still supplies client-side board data and action previews. Go uses the same 40 spaces and 32 cards, checked in as `backend/internal/game/board.json`. A board or card content update needs to update both copies until they share a single data source.
+Go is the sole API in Compose, local startup, repository builds, and Playwright. The Node implementation was retired from the working tree after the staging rehearsal. Its source remains available in the pre-migration revision for rollback. Go uses the existing 40 spaces and 32 cards, checked in as `backend/internal/game/board.json`. Update the TypeScript and Go data together when changing spaces or cards.
 
 ## HTTP and Socket.IO
 
 The [OpenAPI contract](openapi.yaml) describes HTTP routes. A game snapshot now requires the caller's bearer token and only a member can read the full table. Public profile responses return a null email. Logout revokes the token and disconnects sockets using that token. `/health` reports liveness and `/ready` checks PostgreSQL and Redis.
 
-The Socket.IO endpoint remains `/socket.io/` with Engine.IO v4. A connection supplies `auth: { token }` and waits for `session:ready` before sending events. Connection setup on Go may deliver the transport acknowledgement before the namespace can receive commands. The readiness event covers both initial connect and reconnect. During rollback, the browser recognizes the Node API by its existing health response.
+The Socket.IO endpoint remains `/socket.io/` with Engine.IO v4. A connection supplies `auth: { token }` and waits for `session:ready` before sending events. Connection setup on Go may deliver the transport acknowledgement before the namespace can receive commands. The readiness event covers both initial connect and reconnect.
 
 Client events use a JSON payload and an optional Socket.IO acknowledgement callback. A success includes `ok: true`, plus endpoint-specific fields. An error includes `ok: false` and an error message. The browser submits:
 
@@ -80,17 +80,24 @@ Party commands and private notification rooms use the same names listed above. `
    ```
 
    The exporter opens SQLite read-only. The PostgreSQL import verifies per-table row counts before committing and rolls back on a record conflict or incomplete stream. Verify users, results, match state, and chat counts before routing the client to Go. The script preserves stored password hashes.
-4. Start the Go API and check `/ready`. Exercise registration, an existing login, a public match, live updates and reconnect. Place production HTTP and WebSocket traffic behind TLS. For multiple API instances, use the same PostgreSQL and Redis services and sticky routing for Socket.IO HTTP polling. WebSocket-only connections do not depend on polling affinity.
-5. Keep a database backup from before cutover. A rollback after Go has accepted writes needs a reconciliation decision about those writes before restoring the pre-cutover backup. Do not run the legacy and Go match workers simultaneously against the same database. Remove the legacy Node server after a deployment rehearsal and full scenario and data acceptance. Use independent staging infrastructure for this verification.
+4. Start the Go API and check `/ready`. Exercise registration, an existing login, a public match, live updates, and reconnect. Place HTTP and WebSocket traffic behind TLS. Set `TRUSTED_PROXY_CIDRS` to the addresses of the reverse proxies that append `X-Forwarded-For`. Authentication rate limits use the peer address by default and honor forwarding only from those configured peers. For multiple API instances, use shared PostgreSQL and Redis services and sticky routing for Socket.IO HTTP polling.
+5. Keep a database backup from before cutover and ensure that traffic reaches only one implementation. For rollback, restore the backup and deploy both the frontend and Node server from the pre-migration revision or the corresponding release artifacts. To recover the source, run `git worktree add --detach ../Monopoly-before-go 6835c3e`. Reconcile Go writes accepted after the backup before restoring production service.
 
 The shared matchmaking row serializes assignment, and the unique seat key prevents overlapping active assignments. A test exercised two live Go instances sharing PostgreSQL and Redis. This does not measure production capacity or failover behavior under sustained traffic. The current worker scans active matches and holds each match lock briefly while evaluating automation. Large-scale rollout should be gated on a load and recovery test using the intended topology.
 
-## Verification scope
+## Verification and remaining work
 
-- Implemented native game setup, movement, turns, detention, cards, rent, property purchases, auctions, improvements, mortgages, trading, debts, bankruptcy, and rankings. Go unit tests exercise representative rule and balance transitions.
-- Verified two API instances can authenticate users, create and join the same public game, share a dice result, persist command IDs, and reject a revoked session. Concurrent equal bids and repeat trade accepts exercised the PostgreSQL row lock through settlement and result persistence. The old browser suite passed against Go. It covers touch and keyboard roll, independent browser sessions, purchase or auction, and reconnect.
-- Rehearsed the SQLite export and PostgreSQL import with a database produced by the old server. Verified a bcrypt login, verification of an old signed token, active seat, chat row, preserved dice state, and event backfill.
-- This branch has no production deployment or live user database cutover. Full-game browser coverage of every trade, building, bank and card edge, and long-running multi-instance load and fault injection remain unverified. Risk areas include Redis Pub/Sub recovery after an interruption, restoring late game deadlines, and operational rollback with post-cutover writes. The former Node source remains available for that acceptance gate.
+| Area | Exercised in the migration rehearsal |
+| --- | --- |
+| Accounts | Browser registration, sign-out, sign-in, guest access, and server-side session revocation. |
+| Multiplayer | Two independent browser sessions found the same public match and saw the same dice roll. Two Go instances shared a match over PostgreSQL and Redis. |
+| Rules | Go tests exercised purchases, rent, auctions, trades, building, mortgages, detention, cards, and bankruptcy. Concurrent bids and duplicate trade accepts exercised the database transaction through settlement and result persistence. |
+| Persistence | A built Compose stack recovered both clients into the same match after a Go container restart. The stored dice, turn, player balances, and token positions matched the pre-restart state. |
+| Legacy data | A SQLite file created by the Node server imported into PostgreSQL. A bcrypt login, a pre-migration JWT, the active seat, chat, dice, and event backfill all survived. |
+| Browser and controls | Playwright exercised desktop and touch layouts, keyboard and touch dice, deed inspection, refresh reconnect, and the roster. The initial build and tests also passed against the old service for comparison. |
 
-- Go tests passed with PostgreSQL, Redis, and the race detector enabled. The rent lookup microbenchmark measured about 309 ns/op on the Cloud runner with race instrumentation. This measures one rent lookup. Measure match throughput separately during load testing.
-- The existing TypeScript rule and Node integration suites also passed. They provide comparison coverage during migration and do not run in the deployed Go service.
+Go tests ran with PostgreSQL, Redis, and the race detector enabled. The rent lookup microbenchmark measured about 309 ns/op with race instrumentation. Match throughput, sustained load, and Redis outage recovery still require measurement on the intended deployment topology.
+
+The audit identified public email exposure, missing match access checks, and command deduplication that was lost on process restart. Go redacts public email, checks table membership for snapshots and play, and persists command IDs with their mutations. Compose readiness probes use a direct loopback request. Deployments behind a proxy can apply rate limits per client through the trusted proxy settings.
+
+The rehearsal used fixtures. Production deployment and live-data reconciliation are pending. Automated browser tests cover the main journeys. Building, detention, rent, and final settlement have rule or service coverage, with detailed browser coverage still pending.

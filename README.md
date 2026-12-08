@@ -56,7 +56,6 @@ Open [localhost:5174](http://localhost:5174), select **Play Now**, then choose a
 | --- | --- |
 | [`client/`](client/) | React and Vite app with the board, lobby, auctions, trades, and player profiles. |
 | [`backend/`](backend/) | Go API and Socket.IO-compatible transport, authoritative rules, PostgreSQL persistence, and Redis broadcasts. |
-| [`server/`](server/) | Legacy Node implementation used for migration comparisons and rollback rehearsals. |
 | [`packages/engine/`](packages/engine/) | TypeScript rules, original board and card data, and AI decisions. |
 | [`e2e/`](e2e/) | Playwright coverage for gameplay, live synchronization, reconnect, and responsive layouts. |
 

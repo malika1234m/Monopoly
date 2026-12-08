@@ -1,6 +1,36 @@
+import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', () => {
+  test('Create an account, sign out, and sign back in', async ({ page }) => {
+    const suffix = randomBytes(5).toString('hex');
+    const username = `Player_${suffix}`;
+    const email = `${suffix}@example.test`;
+    const password = randomBytes(16).toString('hex');
+
+    await page.goto('/');
+    const signIn = page.getByTestId('nav-signin-btn');
+    const modal = page.getByTestId('auth-modal');
+    const profile = page.getByRole('link', { name: `Profile for ${username}` });
+
+    await signIn.click();
+    await modal.getByRole('button', { name: 'Create Account', exact: true }).click();
+    await modal.locator('input[type=text]').fill(username);
+    await modal.locator('input[type=email]').fill(email);
+    await modal.locator('input[type=password]').fill(password);
+    await modal.getByTestId('auth-submit-btn').click();
+    await expect(profile).toBeVisible();
+
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(profile).toBeHidden();
+    await signIn.click();
+    await modal.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await modal.locator('input[type=text]').fill(email);
+    await modal.locator('input[type=password]').fill(password);
+    await modal.getByTestId('auth-submit-btn').click();
+    await expect(profile).toBeVisible();
+  });
+
   test('Landing page -> Guest Play Now -> Solo AI Match -> Roll Dice -> Buy/Auction -> Inspect Deed -> Refresh Reconnect', async ({
     page,
   }) => {
