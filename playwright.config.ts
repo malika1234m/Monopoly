@@ -21,6 +21,7 @@ function findLocalChromium(): string | undefined {
 }
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || findLocalChromium();
+const externalWeb = process.env.PLAYWRIGHT_BASE_URL;
 const externalApi = process.env.PLAYWRIGHT_API_URL;
 const apiUrl = externalApi || 'http://127.0.0.1:4000';
 const legacy = process.env.PLAYWRIGHT_LEGACY_BACKEND === '1';
@@ -36,12 +37,12 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:5174',
+    baseURL: externalWeb || 'http://127.0.0.1:5174',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: executablePath ? { executablePath } : undefined,
   },
-  webServer: [
+  webServer: externalWeb ? undefined : [
     ...(!externalApi ? [{
       command: apiCommand,
       url: `${apiUrl}/health`,
