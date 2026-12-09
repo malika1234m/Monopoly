@@ -141,9 +141,18 @@ func bearer(r *http.Request) string {
 func (s *Server) require(w http.ResponseWriter, r *http.Request) (store.User, bool) {
 	u, _, err := s.Auth.Verify(r.Context(), bearer(r))
 	if err != nil {
-		fail(w, 401, "authentication required")
+		s.authFailure(w, err)
 	}
 	return u, err == nil
+}
+
+func (s *Server) authFailure(w http.ResponseWriter, err error) {
+	if errors.Is(err, auth.ErrUnauthenticated) {
+		fail(w, 401, "authentication required")
+		return
+	}
+	s.Log.Warn("verify session", "error", err)
+	fail(w, 503, "authentication temporarily unavailable")
 }
 
 var limiter = redis.NewScript(`local current=redis.call('INCR',KEYS[1])

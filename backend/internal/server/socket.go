@@ -37,7 +37,8 @@ func (s *Server) socketSetup() {
 	s.IO.Use(func(socket *io.Socket, next func(*io.ExtendedError)) {
 		ctx, stop := context.WithTimeout(s.ctx, 4*time.Second)
 		defer stop()
-		if !s.withinLimit(ctx, "connect:"+socket.Handshake().Address, 45, time.Minute) {
+		ip := clientIP(socket.Request().Request(), s.Config.TrustedProxyCIDRs)
+		if !s.withinLimit(ctx, "connect:"+ip, 45, time.Minute) {
 			next(io.NewExtendedError("too many connection attempts", nil))
 			return
 		}
@@ -45,7 +46,11 @@ func (s *Server) socketSetup() {
 		raw, _ := authData["token"].(string)
 		u, _, err := s.Auth.Verify(ctx, raw)
 		if err != nil {
-			next(io.NewExtendedError("authentication required", nil))
+			message := "authentication required"
+			if !errors.Is(err, auth.ErrUnauthenticated) {
+				message = "authentication temporarily unavailable"
+			}
+			next(io.NewExtendedError(message, nil))
 			return
 		}
 		socket.SetData(credentials{raw, u.ID})
@@ -64,9 +69,12 @@ func (s *Server) socketSetup() {
 			_ = socket.Emit("queue:status", lobby.Status(session.userID, time.Now()))
 			_ = socket.Emit("party:update", object{"party": lobby.Party(session.userID)})
 		}
-		if active, err := s.DB.ActiveMatch(ctx, session.userID); err == nil && active != nil {
-			// The explicit join refreshes state and the client subscribes only after auth.
-			socket.Join(io.Room("match:" + *active))
+		ready := object{}
+		if active, err := s.DB.ActiveMatch(ctx, session.userID); err == nil {
+			ready["activeMatchId"] = active
+			if active != nil {
+				socket.Join(io.Room("match:" + *active))
+			}
 		}
 		stop()
 		_ = socket.On("disconnect", func(...any) {
@@ -77,7 +85,7 @@ func (s *Server) socketSetup() {
 		})
 		// The Socket.IO library sends CONNECT before registering the namespace
 		// on its client. This event tells the browser when it can send commands.
-		_ = socket.Emit("session:ready", object{})
+		_ = socket.Emit("session:ready", ready)
 	})
 }
 
@@ -115,7 +123,7 @@ func (s *Server) socketHandlers(socket *io.Socket) {
 		if items, err := s.DB.ChatHistory(ctx, channel); err == nil {
 			_ = socket.Emit("chat:history", object{"channel": channel, "messages": items})
 		}
-		return object{"ok": true, "state": latest}, nil
+		return object{"ok": true, "state": clientSnapshot(latest)}, nil
 	})
 	s.on(socket, "match:action", 30, 5*time.Second, s.matchCommand)
 	s.on(socket, "chat:history", 25, time.Minute, func(ctx context.Context, u store.User, raw json.RawMessage) (object, error) {
@@ -176,8 +184,12 @@ func (s *Server) on(socket *io.Socket, event string, limit int, window time.Dura
 		}
 		user, _, err := s.Auth.Verify(ctx, session.raw)
 		if err != nil {
-			reject(err)
-			socket.Disconnect(true)
+			if errors.Is(err, auth.ErrUnauthenticated) {
+				reject(err)
+				socket.Disconnect(true)
+			} else {
+				reject(errors.New("authentication temporarily unavailable"))
+			}
 			return
 		}
 		result, err := handler(ctx, user, raw)

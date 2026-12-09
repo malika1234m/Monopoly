@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"time"
 
@@ -34,6 +35,8 @@ type User struct {
 
 const userCols = `id,username,email,password_hash,is_guest,avatar,preferred_token,preferred_region,
 	elo_rating,xp,level,games_played,wins,losses,total_net_worth,unlocked_cosmetics,achievements,is_banned,created_at`
+
+var ErrUsernameTaken = errors.New("display name already in use")
 
 func winRate(wins, games int) float64 {
 	if games == 0 {
@@ -67,21 +70,58 @@ func (s *Store) User(ctx context.Context, id string) (User, error) {
 func (s *Store) LoginUser(ctx context.Context, identifier string) (User, error) {
 	return scanUser(s.Pool.QueryRow(ctx, `SELECT `+userCols+` FROM users
 		WHERE lower(email)=lower($1) OR lower(username)=lower($1)
-		ORDER BY (lower(email)=lower($1)) DESC NULLS LAST LIMIT 1`, identifier))
+		ORDER BY (lower(email)=lower($1)) DESC NULLS LAST, (email=$1) DESC NULLS LAST, (username=$1) DESC, id LIMIT 1`, identifier))
 }
 
-func (s *Store) CreateUser(ctx context.Context, u User) (User, error) {
-	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO users
-		(id,username,email,password_hash,is_guest,avatar,preferred_token,preferred_region)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+userCols,
-		u.ID, u.Username, u.Email, u.PasswordHash, u.IsGuest, u.Avatar, u.PreferredToken, u.PreferredRegion))
+// Serialize name changes without requiring existing accounts with case variants to be renamed.
+func reserveUsername(ctx context.Context, tx pgx.Tx, id, username string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('username:' || lower($1),0))`, username); err != nil {
+		return err
+	}
+	var taken bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE lower(username)=lower($1) AND id<>$2)`, username, id).Scan(&taken)
+	if taken {
+		return ErrUsernameTaken
+	}
+	return err
 }
 
-func (s *Store) UpdateUser(ctx context.Context, id string, username, avatar, token, region *string) (User, error) {
-	return scanUser(s.Pool.QueryRow(ctx, `UPDATE users SET username=COALESCE($2,username),
-		avatar=COALESCE($3,avatar),preferred_token=COALESCE($4,preferred_token),
-		preferred_region=COALESCE($5,preferred_region),updated_at=now() WHERE id=$1 RETURNING `+userCols,
-		id, username, avatar, token, region))
+func (s *Store) CreateUser(ctx context.Context, u User) (created User, err error) {
+	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		if err := reserveUsername(ctx, tx, u.ID, u.Username); err != nil {
+			return err
+		}
+		var err error
+		created, err = scanUser(tx.QueryRow(ctx, `INSERT INTO users
+			(id,username,email,password_hash,is_guest,avatar,preferred_token,preferred_region)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+userCols,
+			u.ID, u.Username, u.Email, u.PasswordHash, u.IsGuest, u.Avatar, u.PreferredToken, u.PreferredRegion))
+		return err
+	})
+	return created, err
+}
+
+func (s *Store) UpdateUser(ctx context.Context, id string, username, avatar, token, region *string) (updated User, err error) {
+	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		if username != nil {
+			var current string
+			if err := tx.QueryRow(ctx, "SELECT username FROM users WHERE id=$1 FOR UPDATE", id).Scan(&current); err != nil {
+				return err
+			}
+			if current != *username {
+				if err := reserveUsername(ctx, tx, id, *username); err != nil {
+					return err
+				}
+			}
+		}
+		var err error
+		updated, err = scanUser(tx.QueryRow(ctx, `UPDATE users SET username=COALESCE($2,username),
+			avatar=COALESCE($3,avatar),preferred_token=COALESCE($4,preferred_token),
+			preferred_region=COALESCE($5,preferred_region),updated_at=now() WHERE id=$1 RETURNING `+userCols,
+			id, username, avatar, token, region))
+		return err
+	})
+	return updated, err
 }
 
 func (s *Store) Blocks(ctx context.Context, id string) ([]string, error) {

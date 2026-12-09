@@ -116,7 +116,7 @@ func (s *Server) broadcast(ctx context.Context, change *store.MatchChange) {
 		return
 	}
 	state := change.State
-	s.Bus.Emit(ctx, "match:"+state.MatchID, "match:state", change)
+	s.Bus.Emit(ctx, "match:"+state.MatchID, "match:state", object{"state": clientSnapshot(state), "newEvents": change.NewEvents})
 	for _, e := range change.NewEvents {
 		switch e.Type {
 		case "TURN_ENDED":

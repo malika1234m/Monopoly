@@ -58,6 +58,7 @@ export function GamePage() {
   const {
     user,
     token,
+    loadingAuth,
     socket,
     boardTheme,
     blockedUserIds,
@@ -103,6 +104,7 @@ export function GamePage() {
     lastVersionRef.current = 0;
     setError(null);
     setLoading(true);
+    setChatMessages([]);
     fetchMatchSnapshot(matchId, token)
       .then((res) => {
         if (!active || res.state.version < lastVersionRef.current) return;
@@ -111,7 +113,7 @@ export function GamePage() {
         setLoading(false);
       })
       .catch((err) => {
-        if (!active) return;
+        if (!active || lastVersionRef.current > 0) return;
         setError(err instanceof Error ? err.message : 'Match not found.');
         setLoading(false);
       });
@@ -123,26 +125,30 @@ export function GamePage() {
 
   useEffect(() => {
     if (!socket || !matchId) return;
+    let active = true;
 
     const joinRoom = () => {
       socket.emit('match:join', { matchId }, (res: { ok: boolean; state?: GameState; error?: string }) => {
+        if (!active) return;
         if (res?.ok && res.state && res.state.version >= lastVersionRef.current) {
           setState(res.state);
           lastVersionRef.current = res.state.version;
+          setError(null);
           setLoading(false);
-        } else if (res?.error) {
+        } else if (res?.error && lastVersionRef.current === 0) {
           setError(res.error);
+          setLoading(false);
         }
       });
     };
-
-    joinRoom();
 
     const onState = (payload: { state: GameState; newEvents: GameEvent[] }) => {
       if (payload.state.matchId !== matchId) return;
       if (payload.state.version <= lastVersionRef.current) return;
       lastVersionRef.current = payload.state.version;
       setState(payload.state);
+      setError(null);
+      setLoading(false);
 
       for (const ev of payload.newEvents || []) {
         if (ev.type === 'DICE_ROLLED') {
@@ -192,8 +198,10 @@ export function GamePage() {
     socket.on('chat:history', onChatHistory);
     socket.on('chat:message', onChatMessage);
     socket.on('match:reaction', onReaction);
+    joinRoom();
 
     return () => {
+      active = false;
       socket.off('match:state', onState);
       socket.off('chat:history', onChatHistory);
       socket.off('chat:message', onChatMessage);
@@ -250,7 +258,7 @@ export function GamePage() {
     socket.emit('match:reaction', { matchId, reaction });
   };
 
-  if (loading) {
+  if (loadingAuth || (token && loading)) {
     return (
       <div className="flex min-h-[70dvh] items-center justify-center">
         <div className="text-center">
@@ -261,12 +269,14 @@ export function GamePage() {
     );
   }
 
-  if (error || !state) {
+  if (!token || error || !state) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" />
         <h2 className="mt-3 font-display text-2xl font-bold text-ivory-50">Match Unavailable</h2>
-        <p className="mt-2 text-sm text-ivory-200/70">{error || 'Match could not be loaded.'}</p>
+        <p className="mt-2 text-sm text-ivory-200/70">
+          {token ? error || 'Match could not be loaded.' : 'Sign in with the account that joined this match.'}
+        </p>
         <Link
           to="/lobby"
           className="mt-6 inline-block rounded-xl bg-brass-500 px-6 py-2.5 text-sm font-bold text-table-950"

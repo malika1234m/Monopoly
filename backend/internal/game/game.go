@@ -259,6 +259,7 @@ func (t *turn) charge(p *Player, debt Debt, resume string, subsequent []Debt) {
 				Reason: debt.Reason, ResumePhase: resume, QueuedDebts: subsequent,
 			}
 			t.Phase = DebtResolution
+			t.deadline()
 			t.record("DEBT_REQUIRED", p, fmt.Sprintf("%s owes $%d (%s).", p.Name, debt.Amount, debt.Reason)).Amount = debt.Amount
 			return
 		}

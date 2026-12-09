@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { io, type Socket } from 'socket.io-client';
 import {
   API_BASE,
+  ApiError,
   apiRequest,
   detectDefaultRegion,
   fetchPlatformStats,
@@ -53,7 +54,7 @@ interface AppContextValue {
     preferredToken: TokenId;
   }) => Promise<UserProfile>;
   logout: () => void;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<boolean>;
   updateProfile: (patch: {
     username?: string;
     avatar?: string;
@@ -98,6 +99,7 @@ const DEFAULT_STATS: PlatformStats = {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_STORAGE_KEY));
+  const currentToken = useRef(token);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)));
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -160,11 +162,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
+  const clearSession = useCallback(() => {
+    currentToken.current = null;
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    setToken(null);
+    setUser(null);
+    setParty(null);
+    setQueueStatus(DEFAULT_QUEUE);
+    setActiveMatchId(null);
+    setMatchedNotification(null);
+    setBlockedUserIds([]);
+  }, []);
+
   const refreshUser = useCallback(async () => {
     if (!token) {
-      setUser(null);
       setLoadingAuth(false);
-      return;
+      return true;
     }
     try {
       const me = await apiRequest<{
@@ -174,22 +187,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         party: PartyState | null;
         queueStatus: QueueStatus;
       }>('/api/v1/auth/me', { token });
+      if (currentToken.current !== token) return true;
       setUser(me.user);
       setActiveMatchId(me.activeMatchId);
       setBlockedUserIds(me.blockedUserIds);
       setParty(me.party);
       setQueueStatus(me.queueStatus);
-    } catch {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      setToken(null);
-      setUser(null);
+      return true;
+    } catch (error) {
+      if (currentToken.current !== token) return true;
+      if (error instanceof ApiError && error.status === 401) {
+        clearSession();
+        return true;
+      }
+      return false;
     } finally {
-      setLoadingAuth(false);
+      if (currentToken.current === token) setLoadingAuth(false);
     }
-  }, [token]);
+  }, [token, clearSession]);
 
   useEffect(() => {
-    void refreshUser();
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let delay = 1000;
+    const refresh = async () => {
+      if (!(await refreshUser()) && !stopped) {
+        timer = setTimeout(refresh, delay);
+        delay = Math.min(delay * 2, 30_000);
+      }
+    };
+    void refresh();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [refreshUser]);
 
   // Real-time Socket.IO connection lifecycle
@@ -215,9 +246,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     socketRef.current = sock;
 
     let socketReady = false;
-    const activateSocket = () => {
+    const activateSocket = (session: { activeMatchId?: string | null }) => {
       if (socketReady || socketRef.current !== sock || !sock.connected) return;
       socketReady = true;
+      if (session?.activeMatchId !== undefined) setActiveMatchId(session.activeMatchId);
       setSocket(sock);
       setSocketConnected(true);
       sock.emit('chat:history', { channel: 'global' });
@@ -279,6 +311,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [token, user?.id, pushToast]);
 
   const persistSession = (newToken: string, newUser: UserProfile) => {
+    currentToken.current = newToken;
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
     setToken(newToken);
     setUser(newUser);
@@ -324,12 +357,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // Local logout still takes effect when the server cannot be reached.
       });
     }
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    setToken(null);
-    setUser(null);
-    setParty(null);
-    setQueueStatus(DEFAULT_QUEUE);
-    setActiveMatchId(null);
+    clearSession();
   };
 
   const updateProfile = async (patch: {

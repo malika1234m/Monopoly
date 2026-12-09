@@ -97,6 +97,10 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request, mode string) {
 	var err error
 	if mode == "login" {
 		user, err = s.DB.LoginUser(ctx, strings.TrimSpace(input.Identifier))
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			s.authFailure(w, err)
+			return
+		}
 		if err != nil || !auth.CheckPassword(input.Password, user.PasswordHash) {
 			fail(w, 401, "invalid credentials")
 			return
@@ -148,7 +152,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request, mode string) {
 			}
 		}
 		user, err = s.DB.CreateUser(ctx, user)
-		if store.UniqueViolation(err) {
+		if errors.Is(err, store.ErrUsernameTaken) || store.UniqueViolation(err) {
 			fail(w, 409, "display name or email already in use")
 			return
 		}
@@ -213,7 +217,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	raw := bearer(r)
 	_, claims, err := s.Auth.Verify(r.Context(), raw)
 	if err != nil {
-		fail(w, 401, "authentication required")
+		s.authFailure(w, err)
 		return
 	}
 	digest := auth.Digest(raw)
@@ -253,7 +257,7 @@ func (s *Server) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, err := s.DB.UpdateUser(r.Context(), u.ID, p.Username, p.Avatar, p.Token, p.Region)
-	if store.UniqueViolation(err) {
+	if errors.Is(err, store.ErrUsernameTaken) || store.UniqueViolation(err) {
 		fail(w, 409, "that display name is already taken")
 		return
 	}
@@ -310,7 +314,14 @@ func (s *Server) snapshot(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, "match not found")
 		return
 	}
-	reply(w, 200, object{"state": state})
+	reply(w, 200, object{"state": clientSnapshot(state)})
+}
+
+func clientSnapshot(state *game.State) game.State {
+	public := *state
+	public.FortuneDeck = []string{}
+	public.CivicDeck = []string{}
+	return public
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"strings"
 	"sync"
@@ -16,8 +17,10 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/jackc/pgx/v5"
 	"github.com/malika1234m/Monopoly/backend/internal/auth"
 	"github.com/malika1234m/Monopoly/backend/internal/game"
+	"github.com/malika1234m/Monopoly/backend/internal/matchmaking"
 	"github.com/malika1234m/Monopoly/backend/internal/store"
 	"github.com/redis/go-redis/v9"
 )
@@ -59,7 +62,12 @@ type wire struct {
 
 func connect(t *testing.T, url, token string) *wire {
 	t.Helper()
-	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(url, "http")+"/socket.io/?EIO=4&transport=websocket", nil)
+	return connectWithHeaders(t, url, token, nil)
+}
+
+func connectWithHeaders(t *testing.T, url, token string, headers http.Header) *wire {
+	t.Helper()
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(url, "http")+"/socket.io/?EIO=4&transport=websocket", headers)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,8 +162,9 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	cache := redis.NewClient(opt)
 	defer cache.Close()
 	cfg := Config{
-		Secret: []byte("test-compatibility-hmac-session-key-for-monopoly"),
-		Tick:   100 * time.Millisecond, QuickWait: 200 * time.Millisecond, OnlineWait: 250 * time.Millisecond,
+		Secret:            []byte("test-compatibility-hmac-session-key-for-monopoly"),
+		TrustedProxyCIDRs: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
+		Tick:              100 * time.Millisecond, QuickWait: 200 * time.Millisecond, OnlineWait: 250 * time.Millisecond,
 		AIThink: 250 * time.Millisecond, ReconnectGrace: 3 * time.Second,
 	}
 	makeServer := func() (*Server, *httptest.Server) {
@@ -182,10 +191,14 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	request(t, firstHTTP.URL, "POST", "/api/v1/auth/register", "", object{
 		"username": name, "email": email, "password": "example-passphrase", "preferredRegion": "ap-south",
 	}, 201, &u1)
+	request(t, secondHTTP.URL, "POST", "/api/v1/auth/register", "", object{
+		"username": strings.ToUpper(name), "email": "other-" + email, "password": "other-passphrase",
+	}, 409, nil)
 	request(t, secondHTTP.URL, "POST", "/api/v1/auth/login", "", object{
 		"identifier": email, "password": "example-passphrase",
 	}, 200, &u1)
 	request(t, secondHTTP.URL, "POST", "/api/v1/auth/guest", "", object{"preferredRegion": "ap-south"}, 201, &u2)
+	request(t, secondHTTP.URL, "PATCH", "/api/v1/profile", u2.Token, object{"username": strings.ToUpper(name)}, 409, nil)
 	var profile struct {
 		User store.User `json:"user"`
 	}
@@ -193,8 +206,18 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	if profile.User.Email != nil {
 		t.Fatal("public profile exposes an email")
 	}
-	one := connect(t, firstHTTP.URL, u1.Token)
-	two := connect(t, secondHTTP.URL, u2.Token)
+	const client = "198.51.100.27"
+	key := "monopoly:v1:limit:connect:" + client
+	before, err := cache.Get(t.Context(), key).Int()
+	if err != nil && err != redis.Nil {
+		t.Fatal(err)
+	}
+	headers := http.Header{"X-Forwarded-For": []string{client}}
+	one := connectWithHeaders(t, firstHTTP.URL, u1.Token, headers)
+	two := connectWithHeaders(t, secondHTTP.URL, u2.Token, headers)
+	if count, err := cache.Get(t.Context(), key).Int(); err != nil || count != before+2 {
+		t.Fatalf("socket rate limit did not group connections by client IP: count=%d, err=%v", count, err)
+	}
 	input := object{"mode": "quick", "region": "ap-south"}
 	one.ack(t, one.send(t, "queue:join", input))
 	two.ack(t, two.send(t, "queue:join", input))
@@ -210,6 +233,12 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	var pre game.State
 	if err := json.Unmarshal(raw, &pre); err != nil {
 		t.Fatal(err)
+	}
+	if len(pre.FortuneDeck)+len(pre.CivicDeck) != 0 {
+		t.Fatal("match join revealed undrawn cards")
+	}
+	if stored, err := db.Match(t.Context(), m1); err != nil || len(stored.FortuneDeck) != 16 || len(stored.CivicDeck) != 16 {
+		t.Fatalf("the database must keep both decks: %v", err)
 	}
 	roller, observer := one, two
 	token := u1.Token
@@ -227,6 +256,9 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	if broadcast.State.LastDice == nil || broadcast.State.Version != pre.Version+1 {
 		t.Fatal("the remote player did not receive the accepted roll")
 	}
+	if len(broadcast.State.FortuneDeck)+len(broadcast.State.CivicDeck) != 0 {
+		t.Fatal("match broadcast revealed undrawn cards")
+	}
 	reconnect := connect(t, secondHTTP.URL, token)
 	reconnect.ack(t, reconnect.send(t, "match:action", payload))
 	var persisted struct {
@@ -235,6 +267,9 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	request(t, secondHTTP.URL, "GET", path, token, nil, 200, &persisted)
 	if persisted.State.Version != broadcast.State.Version {
 		t.Fatal("duplicate command changed persisted version")
+	}
+	if len(persisted.State.FortuneDeck)+len(persisted.State.CivicDeck) != 0 {
+		t.Fatal("REST snapshot revealed undrawn cards")
 	}
 	var savedEvents int
 	if err := db.Pool.QueryRow(t.Context(), `SELECT count(*) FROM match_events WHERE match_id=$1 AND version=$2 AND event_json->>'type'='DICE_ROLLED'`,
@@ -270,6 +305,105 @@ func TestTwoInstancesDurableCommandsAndSessionCompatibility(t *testing.T) {
 	}
 	// Isolated fixture databases can retain other tests' sessions.
 	_, _ = db.Pool.Exec(context.Background(), "DELETE FROM matches WHERE id=$1", m1)
+}
+
+func TestPartyQueueReconnectAndExpiry(t *testing.T) {
+	database, redisURL := os.Getenv("TEST_DATABASE_URL"), os.Getenv("TEST_REDIS_URL")
+	if database == "" || redisURL == "" {
+		t.Skip("set TEST_DATABASE_URL and TEST_REDIS_URL for PostgreSQL and Redis integration")
+	}
+	ctx := t.Context()
+	db, err := store.Open(ctx, database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Pool.Close()
+	opt, err := redis.ParseURL(redisURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := redis.NewClient(opt)
+	defer cache.Close()
+	app, err := New(ctx, db, cache, Config{
+		Secret: []byte("test-party-hmac-session-key-for-monopoly"),
+		Tick:   time.Hour, ReconnectGrace: 3 * time.Second,
+	}, slog.New(slog.NewTextHandler(io.Discard, nil)), game.CryptoRNG{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Close()
+	h := httptest.NewServer(app.Handler())
+	defer h.Close()
+
+	makeGuest := func() (store.User, string) {
+		t.Helper()
+		var session struct {
+			User  store.User `json:"user"`
+			Token string     `json:"token"`
+		}
+		request(t, h.URL, "POST", "/api/v1/auth/guest", "", object{}, 201, &session)
+		return session.User, session.Token
+	}
+	leader, leaderToken := makeGuest()
+	peer, peerToken := makeGuest()
+	if err := app.lobbyTx(ctx, func(_ pgx.Tx, l *matchmaking.Lobby) error {
+		party := l.Create(matchmaking.UserMember(leader), leader.PreferredRegion, "quick", time.Now())
+		if _, err := l.JoinParty(matchmaking.UserMember(peer), party.Code); err != nil {
+			return err
+		}
+		_, err := l.Queue(matchmaking.UserMember(leader), "quick", party.Region, true, time.Now())
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	one := connect(t, h.URL, leaderToken)
+	two := connect(t, h.URL, peerToken)
+	if err := app.runQueue(ctx, map[string]bool{leader.ID: true}); err != nil {
+		t.Fatal(err)
+	}
+	lobby, err := app.readLobby(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ticket := lobby.Ticket(leader.ID); ticket == nil || ticket.OfflineAt == 0 {
+		t.Fatal("offline party should stay queued without receiving a match")
+	}
+	if err := app.lobbyTx(ctx, func(_ pgx.Tx, l *matchmaking.Lobby) error {
+		l.Ticket(leader.ID).OfflineAt = time.Now().Add(-4 * time.Second).UnixMilli()
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.runQueue(ctx, map[string]bool{leader.ID: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, connection := range []*wire{one, two} {
+		for {
+			raw := connection.wait(t, `42["queue:status",`)
+			var status struct {
+				Status string `json:"status"`
+			}
+			if err := json.Unmarshal(bytes.TrimSuffix(raw, []byte("]")), &status); err != nil {
+				t.Fatal(err)
+			}
+			if status.Status == "idle" {
+				break
+			}
+		}
+	}
+	lobby, err = app.readLobby(ctx)
+	if err != nil || lobby.Ticket(leader.ID) != nil || lobby.Party(leader.ID).InQueue {
+		t.Fatalf("expired queue left the party searching: %v", err)
+	}
+	one.ack(t, one.send(t, "party:queue", object{"mode": "quick"}))
+	if err := app.runQueue(ctx, map[string]bool{leader.ID: true, peer.ID: true}); err != nil {
+		t.Fatal(err)
+	}
+	matchID := one.found(t)
+	if matchID != two.found(t) {
+		t.Fatal("the reconnected party did not receive the same match")
+	}
+	_, _ = db.Pool.Exec(ctx, "DELETE FROM matches WHERE id=$1", matchID)
 }
 
 func TestConcurrentAuctionTradeAndResultPersistence(t *testing.T) {
