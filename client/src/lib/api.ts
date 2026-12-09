@@ -127,6 +127,12 @@ export function detectDefaultRegion(): string {
   return 'ap-south';
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options?: { method?: string; body?: unknown; token?: string | null },
@@ -143,7 +149,7 @@ export async function apiRequest<T>(
 
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
   }
   return data;
 }

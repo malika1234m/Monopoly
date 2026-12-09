@@ -92,6 +92,24 @@ func TestAuctionAndTrade(t *testing.T) {
 	}
 }
 
+func TestRentDebtGetsTimeToResolveAfterTurnDeadline(t *testing.T) {
+	s := fixture(t)
+	s.Players[0].Position, s.Players[0].Cash = 14, 0
+	s.Properties[16].OwnerID = "p2"
+	expired := start.UnixMilli()
+	s.TurnDeadlineAt = &expired
+	apply(t, s, Action{Type: "ROLL_DICE", PlayerID: "p1"}, 0, 0)
+	if s.Phase != DebtResolution || s.PendingDebt.Amount != 14 {
+		t.Fatalf("expected rent debt, got %+v", s.PendingDebt)
+	}
+	if action := AutomaticAction(s, start.Add(2*time.Second), time.Millisecond); action != nil {
+		t.Fatalf("liquidation started before the player could respond: %+v", action)
+	}
+	if action := AutomaticAction(s, time.UnixMilli(*s.TurnDeadlineAt), time.Millisecond); action == nil || action.Type != "DECLARE_BANKRUPTCY" {
+		t.Fatalf("expected debt automation after the new deadline, got %+v", action)
+	}
+}
+
 func TestBuildingsMortgagesAndGroupRates(t *testing.T) {
 	s := fixture(t)
 	for _, i := range []int{1, 3} {

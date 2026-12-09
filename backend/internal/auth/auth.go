@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/malika1234m/Monopoly/backend/internal/store"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -64,12 +65,18 @@ func (a Auth) Verify(ctx context.Context, raw string) (store.User, *Claims, erro
 		return user, nil, ErrUnauthenticated
 	}
 	revoked, err := a.Store.Revoked(ctx, Digest(raw))
-	if err != nil || revoked {
+	if err != nil {
+		return user, nil, err
+	}
+	if revoked {
 		return user, nil, ErrUnauthenticated
 	}
 	user, err = a.Store.User(ctx, claims.Subject)
-	if err != nil || user.IsBanned {
+	if errors.Is(err, pgx.ErrNoRows) || user.IsBanned {
 		return store.User{}, nil, ErrUnauthenticated
+	}
+	if err != nil {
+		return store.User{}, nil, err
 	}
 	return user, claims, nil
 }

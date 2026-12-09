@@ -60,6 +60,7 @@ type Ticket struct {
 	PartyID    string   `json:"partyId,omitempty"`
 	Members    []Member `json:"members"`
 	EnqueuedAt int64    `json:"enqueuedAt"`
+	OfflineAt  int64    `json:"offlineAt,omitempty"`
 }
 
 type Lobby struct {
@@ -147,7 +148,7 @@ func (l *Lobby) Queue(member Member, mode, region string, asParty bool, now time
 	if len(l.Tickets) >= 4096 {
 		return nil, errors.New("the queue is at capacity")
 	}
-	t := &Ticket{auth.ID("ticket"), mode, region, "", []Member{member}, now.UnixMilli()}
+	t := &Ticket{ID: auth.ID("ticket"), Mode: mode, Region: region, Members: []Member{member}, EnqueuedAt: now.UnixMilli()}
 	party := l.Party(member.UserID)
 	if asParty {
 		if party == nil || party.LeaderID != member.UserID || party.InQueue {
@@ -228,13 +229,16 @@ func compatible(a, b *Ticket, now int64) bool {
 }
 
 func (l *Lobby) group(anchor *Ticket, now int64) []*Ticket {
+	if anchor.OfflineAt != 0 {
+		return nil
+	}
 	matches := []*Ticket{anchor}
 	seats, limit := len(anchor.Members), 8
 	if anchor.Mode == "quick" {
 		limit = 4
 	}
 	for _, candidate := range l.Tickets {
-		if anchor != candidate && seats+len(candidate.Members) <= limit && compatible(anchor, candidate, now) {
+		if anchor != candidate && candidate.OfflineAt == 0 && seats+len(candidate.Members) <= limit && compatible(anchor, candidate, now) {
 			matches = append(matches, candidate)
 			seats += len(candidate.Members)
 			if seats == limit {

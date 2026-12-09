@@ -31,6 +31,28 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
     await expect(profile).toBeVisible();
   });
 
+  test('A temporary session lookup failure recovers without signing the player out', async ({ page }) => {
+    await page.goto('/');
+    const authenticated = page.waitForResponse((response) =>
+      response.url().endsWith('/api/v1/auth/me') && response.ok());
+    await page.getByTestId('hero-play-now-btn').click();
+    await authenticated;
+    await expect(page).toHaveURL(/\/lobby/);
+    const profile = page.getByRole('link', { name: /Profile for Tycoon_/ });
+    await expect(profile).toBeVisible();
+    const originalName = await profile.getAttribute('aria-label');
+    await page.route('**/api/v1/auth/me', (route) => route.fulfill({
+      status: 503,
+      json: { error: 'authentication temporarily unavailable' },
+    }), { times: 1 });
+
+    const unavailable = page.waitForResponse((response) =>
+      response.url().endsWith('/api/v1/auth/me') && response.status() === 503);
+    await page.reload();
+    await unavailable;
+    await expect(profile).toHaveAttribute('aria-label', originalName ?? '');
+  });
+
   test('Landing page -> Guest Play Now -> Solo AI Match -> Roll Dice -> Buy/Auction -> Inspect Deed -> Refresh Reconnect', async ({
     page,
   }) => {

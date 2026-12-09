@@ -51,7 +51,7 @@ Go is the sole API in Compose, local startup, repository builds, and Playwright.
 
 The [OpenAPI contract](openapi.yaml) describes HTTP routes. A game snapshot now requires the caller's bearer token and only a member can read the full table. Public profile responses return a null email. Logout revokes the token and disconnects sockets using that token. `/health` reports liveness and `/ready` checks PostgreSQL and Redis.
 
-The Socket.IO endpoint remains `/socket.io/` with Engine.IO v4. A connection supplies `auth: { token }` and waits for `session:ready` before sending events. Connection setup on Go may deliver the transport acknowledgement before the namespace can receive commands. The readiness event covers both initial connect and reconnect.
+The Socket.IO endpoint remains `/socket.io/` with Engine.IO v4. A connection supplies `auth: { token }` and waits for `session:ready` before sending events. The readiness event supplies `activeMatchId` when the server can look up the current seat, with `null` meaning there is no active match. It covers initial connect and reconnect. A temporary session lookup failure returns HTTP 503 so the browser can retry with the existing token.
 
 Client events use a JSON payload and an optional Socket.IO acknowledgement callback. A success includes `ok: true`, plus endpoint-specific fields. An error includes `ok: false` and an error message. The browser submits:
 
@@ -63,7 +63,7 @@ Client events use a JSON payload and an optional Socket.IO acknowledgement callb
 }
 ```
 
-The server resolves the acting player from the session and match, applies the command, persists it, and broadcasts `match:state` with `{ state, newEvents }`. Each state carries its version. Each event is identified by its ID and includes a server timestamp, type, and message. Duplicate accepted action IDs return success without applying a second mutation. A reconnect calls `match:join` for the current snapshot and chat history. The snapshot and durable journal are authoritative if a realtime notification is missed. The Redis channel is an ephemeral fan-out path.
+The server resolves the acting player from the session and match, applies the command, persists it, and broadcasts `match:state` with `{ state, newEvents }`. Each state carries its version. The browser receives empty card deck arrays, and the database keeps the shuffled decks. Each event is identified by its ID and includes a server timestamp, type, and message. Duplicate accepted action IDs return success without applying a second mutation. A reconnect calls `match:join` for the current snapshot and chat history. The snapshot and durable journal are authoritative if a realtime notification is missed. The Redis channel is an ephemeral fan-out path.
 
 Party commands and private notification rooms use the same names listed above. `chat:history`, `chat:send`, and `match:reaction` verify membership for match channels. Chat retains the legacy text filter and rate limits. Interest, rent, property purchases, auction payments, and trades are computed inside the Go engine. The database lock covers validation, balance and deed changes, the durable idempotency key, and any result update.
 

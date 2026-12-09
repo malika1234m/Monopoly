@@ -120,6 +120,8 @@ paths:
           $ref: '#/components/responses/JSON'
         '401':
           $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
   /api/v1/profile:
     patch:
       summary: Update display name, avatar, token preference, or region
@@ -182,7 +184,7 @@ paths:
           schema: {type: string}
       responses:
         '200':
-          description: The latest committed version and complete frontend snapshot
+          description: The latest committed version for the browser, with empty arrays for the hidden card decks
           content:
             application/json:
               schema:

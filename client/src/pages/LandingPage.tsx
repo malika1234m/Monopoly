@@ -105,7 +105,7 @@ function AnimatedBoardPreview() {
 }
 
 export function LandingPage() {
-  const { user, stats, loginAsGuest } = useApp();
+  const { user, stats, loginAsGuest, pushToast } = useApp();
   const navigate = useNavigate();
   const [leaders, setLeaders] = useState<LeaderboardRow[]>([]);
   const [starting, setStarting] = useState(false);
@@ -125,6 +125,8 @@ export function LandingPage() {
     try {
       await loginAsGuest();
       navigate('/lobby');
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : 'Could not start a guest session.', 'error');
     } finally {
       setStarting(false);
     }

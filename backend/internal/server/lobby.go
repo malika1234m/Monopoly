@@ -106,8 +106,10 @@ func (s *Server) aiMatch(w http.ResponseWriter, r *http.Request) {
 		mode = "quick"
 	}
 	var state *game.State
+	var lobby *matchmaking.Lobby
+	var canceled []matchmaking.Member
 	err := s.lobbyTx(r.Context(), func(tx pgx.Tx, l *matchmaking.Lobby) error {
-		l.Cancel(u.ID)
+		lobby, canceled = l, l.Cancel(u.ID)
 		var err error
 		state, err = s.createMatch(r.Context(), tx, []matchmaking.Member{matchmaking.UserMember(u)}, input.Count, input.Difficulty, mode, u.PreferredRegion)
 		return err
@@ -120,7 +122,17 @@ func (s *Server) aiMatch(w http.ResponseWriter, r *http.Request) {
 		s.failed(w, err)
 		return
 	}
-	reply(w, 201, object{"matchId": state.MatchID, "state": state})
+	s.notifyLobby(r.Context(), lobby, canceled)
+	reply(w, 201, object{"matchId": state.MatchID, "state": clientSnapshot(state)})
+}
+
+func (s *Server) notifyLobby(ctx context.Context, l *matchmaking.Lobby, members []matchmaking.Member) {
+	now := time.Now()
+	for _, member := range members {
+		room := "user:" + member.UserID
+		s.Bus.Emit(ctx, room, "queue:status", l.Status(member.UserID, now))
+		s.Bus.Emit(ctx, room, "party:update", object{"party": l.Party(member.UserID)})
+	}
 }
 
 func (s *Server) notifyFound(ctx context.Context, state *game.State, region string) {
@@ -139,23 +151,40 @@ func (s *Server) notifyFound(ctx context.Context, state *game.State, region stri
 func (s *Server) runQueue(ctx context.Context, online map[string]bool) error {
 	var state *game.State
 	var region string
+	var lobby *matchmaking.Lobby
+	var changed []matchmaking.Member
 	err := s.lobbyTx(ctx, func(tx pgx.Tx, l *matchmaking.Lobby) error {
+		lobby = l
 		now := time.Now()
 		for _, ticket := range append([]*matchmaking.Ticket{}, l.Tickets...) {
 			if now.Sub(time.UnixMilli(ticket.EnqueuedAt)) > 10*time.Minute {
-				l.Cancel(ticket.Members[0].UserID)
+				changed = append(changed, l.Cancel(ticket.Members[0].UserID)...)
 				continue
 			}
+			allOnline := true
+			canceled := false
 			for _, member := range ticket.Members {
+				allOnline = allOnline && online[member.UserID]
 				var seated bool
 				err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM active_seats WHERE user_id=$1)", member.UserID).Scan(&seated)
 				if err != nil {
 					return err
 				}
-				if seated || (!online[member.UserID] && now.Sub(time.UnixMilli(ticket.EnqueuedAt)) > s.Config.ReconnectGrace) {
-					l.Cancel(member.UserID)
+				if seated {
+					changed = append(changed, l.Cancel(member.UserID)...)
+					canceled = true
 					break
 				}
+			}
+			if canceled {
+				continue
+			}
+			if allOnline {
+				ticket.OfflineAt = 0
+			} else if ticket.OfflineAt == 0 {
+				ticket.OfflineAt = now.UnixMilli()
+			} else if now.Sub(time.UnixMilli(ticket.OfflineAt)) >= s.Config.ReconnectGrace {
+				changed = append(changed, l.Cancel(ticket.Members[0].UserID)...)
 			}
 		}
 		matched := l.Ready(now, s.Config.QuickWait, s.Config.OnlineWait)
@@ -173,7 +202,7 @@ func (s *Server) runQueue(ctx context.Context, online map[string]bool) error {
 			if ticket.PartyID != "" && mode == "online" {
 				mode = "friends_public"
 			}
-			l.Cancel(ticket.Members[0].UserID)
+			changed = append(changed, l.Cancel(ticket.Members[0].UserID)...)
 		}
 		var err error
 		state, err = s.createMatch(ctx, tx, humans, 0, "medium", mode, region)
@@ -182,6 +211,7 @@ func (s *Server) runQueue(ctx context.Context, online map[string]bool) error {
 	if err != nil {
 		return err
 	}
+	s.notifyLobby(ctx, lobby, changed)
 	if state != nil {
 		s.notifyFound(ctx, state, region)
 	}
@@ -191,11 +221,13 @@ func (s *Server) runQueue(ctx context.Context, online map[string]bool) error {
 func (s *Server) lobbyCommand(ctx context.Context, u store.User, event string, in lobbyInput) (object, error) {
 	result := object{"ok": true}
 	var present []matchmaking.Member
-	var party *matchmaking.Party
+	var lobby *matchmaking.Lobby
 	var created *game.State
 	var region string
 	err := s.lobbyTx(ctx, func(tx pgx.Tx, l *matchmaking.Lobby) error {
+		lobby = l
 		member := matchmaking.UserMember(u)
+		party := l.Party(u.ID)
 		mode := in.Mode
 		if mode == "" {
 			mode = "online"
@@ -209,7 +241,6 @@ func (s *Server) lobbyCommand(ctx context.Context, u store.User, event string, i
 		}
 		switch event {
 		case "queue:join", "party:queue":
-			party = l.Party(u.ID)
 			if event == "party:queue" && party != nil {
 				region = party.Region
 				if in.Mode == "" {
@@ -233,7 +264,9 @@ func (s *Server) lobbyCommand(ctx context.Context, u store.User, event string, i
 			result["status"] = l.Status(u.ID, time.Now())
 		case "queue:cancel":
 			present = l.Cancel(u.ID)
-			party = l.Party(u.ID)
+			if len(present) == 0 {
+				present = []matchmaking.Member{member}
+			}
 		case "party:create":
 			if l.Party(u.ID) != nil || l.Ticket(u.ID) != nil {
 				return errors.New("leave your current party or queue first")
@@ -242,20 +275,22 @@ func (s *Server) lobbyCommand(ctx context.Context, u store.User, event string, i
 			present = party.Members
 			result["party"] = party
 		case "party:join":
-			var err error
-			party, err = l.JoinParty(member, in.Code)
+			party, err := l.JoinParty(member, in.Code)
 			if err != nil {
 				return err
 			}
 			present = party.Members
 			result["party"] = party
 		case "party:leave":
-			party, present = l.Leave(u.ID)
+			_, peers := l.Leave(u.ID)
+			present = append([]matchmaking.Member{member}, peers...)
 		case "queue:launch_with_ai":
 			ticket := l.Ticket(u.ID)
-			party = l.Party(u.ID)
 			if ticket == nil || (party != nil && party.LeaderID != u.ID) {
 				return errors.New("only a queued player or party leader may launch with AI")
+			}
+			if ticket.OfflineAt != 0 {
+				return errors.New("wait for all party members to reconnect")
 			}
 			region, mode = ticket.Region, ticket.Mode
 			if ticket.PartyID != "" && mode == "online" {
@@ -283,16 +318,7 @@ func (s *Server) lobbyCommand(ctx context.Context, u store.User, event string, i
 	if err != nil {
 		return nil, err
 	}
-	if event == "party:leave" {
-		s.Bus.Emit(ctx, "user:"+u.ID, "party:update", object{"party": nil})
-	}
-	l, err := s.readLobby(ctx)
-	if err == nil {
-		for _, m := range present {
-			s.Bus.Emit(ctx, "user:"+m.UserID, "queue:status", l.Status(m.UserID, time.Now()))
-			s.Bus.Emit(ctx, "user:"+m.UserID, "party:update", object{"party": party})
-		}
-	}
+	s.notifyLobby(ctx, lobby, present)
 	if created != nil {
 		s.notifyFound(ctx, created, region)
 	}

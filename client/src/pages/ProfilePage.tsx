@@ -22,7 +22,7 @@ const BOARD_THEMES = [
 
 export function ProfilePage() {
   const { userId } = useParams<{ userId?: string }>();
-  const { user: currentUser, updateProfile, boardTheme, setBoardTheme } = useApp();
+  const { user: currentUser, updateProfile, boardTheme, setBoardTheme, pushToast } = useApp();
   const targetId = userId || currentUser?.id;
   const isOwn = Boolean(currentUser && (!userId || userId === currentUser.id));
 
@@ -73,6 +73,8 @@ export function ProfilePage() {
         preferredRegion: region,
       });
       setProfile(updated);
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : 'Could not update your profile.', 'error');
     } finally {
       setSaving(false);
     }
