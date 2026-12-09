@@ -163,6 +163,6 @@ export async function fetchRecentMatches(): Promise<{ matches: MatchSummary[] }>
   return apiRequest('/api/v1/matches/recent');
 }
 
-export async function fetchMatchSnapshot(matchId: string): Promise<{ state: GameState }> {
-  return apiRequest(`/api/v1/matches/${matchId}`);
+export async function fetchMatchSnapshot(matchId: string, token: string): Promise<{ state: GameState }> {
+  return apiRequest(`/api/v1/matches/${matchId}`, { token });
 }

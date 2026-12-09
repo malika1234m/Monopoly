@@ -20,7 +20,11 @@ function findLocalChromium(): string | undefined {
   return undefined;
 }
 
-const executablePath = findLocalChromium();
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || findLocalChromium();
+const externalWeb = process.env.PLAYWRIGHT_BASE_URL;
+const externalApi = process.env.PLAYWRIGHT_API_URL;
+const apiUrl = externalApi || 'http://127.0.0.1:4000';
+const apiCommand = 'PORT=4000 HOST=127.0.0.1 QUICK_MATCH_MIN_WAIT_MS=600 ONLINE_MATCH_MIN_WAIT_MS=800 MATCHMAKING_TICK_MS=200 AI_THINK_MS=250 npm run dev:server';
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,21 +33,21 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:5174',
+    baseURL: externalWeb || 'http://127.0.0.1:5174',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: executablePath ? { executablePath } : undefined,
   },
-  webServer: [
-    {
-      command:
-        'DATABASE_URL=sqlite://:memory: PORT=4000 QUICK_MATCH_MIN_WAIT_MS=600 ONLINE_MATCH_MIN_WAIT_MS=800 MATCHMAKING_TICK_MS=300 AI_THINK_MS=250 npm --workspace=server run start',
-      url: 'http://127.0.0.1:4000/health',
+  webServer: externalWeb ? undefined : [
+    ...(!externalApi ? [{
+      command: apiCommand,
+      url: `${apiUrl}/health`,
       reuseExistingServer: false,
-      timeout: 30_000,
-    },
+      timeout: 60_000,
+    }] : []),
     {
       command: 'npm --workspace=client run dev -- --host 127.0.0.1 --port 5174 --strictPort',
+      env: { MONOPOLY_API_PROXY: apiUrl },
       url: 'http://127.0.0.1:5174',
       reuseExistingServer: false,
       timeout: 30_000,

@@ -5,17 +5,19 @@ Thank you for considering contributing to **Monopoly**! Below is everything you 
 ## Prerequisites
 
 - **Node.js 20+** and **npm 10+**
-- Optional: **Docker** & **Docker Compose** (only needed if testing PostgreSQL 16 + Redis 7 + Nginx production containers; local development works out of the box with embedded SQLite and in-memory presence)
+- **Go 1.27.4**
+- **PostgreSQL 16** and **Redis 7**, available via Docker Compose
 
 ## Local Setup
 
 ```bash
-npm install
+npm ci
 npm run build
 cp .env.example .env
+docker compose up -d postgres redis
 ```
 
-Start the authoritative backend (`http://localhost:4000`) and Vite frontend (`http://localhost:5174`) in separate terminals:
+Follow the [local setup guide](README.md#run-it-locally) to set `JWT_SECRET`, `DATABASE_URL`, and `REDIS_URL`. Start the Go API and Vite frontend in separate terminals.
 
 ```bash
 npm run dev:server
@@ -27,11 +29,11 @@ npm run dev:client
 | Workspace | Purpose |
 | --- | --- |
 | `packages/engine` | Pure deterministic TypeScript rules engine, board/card definitions, and AI (`Vitest`) |
-| `server` | Fastify + Socket.IO authoritative multiplayer server, matchmaking, PostgreSQL/SQLite & Redis adapters (`Vitest`) |
+| `backend` | Go API, authoritative rules, matchmaking, Socket.IO transport, PostgreSQL, and Redis |
 | `client` | React 18 + Vite + Tailwind CSS + Framer Motion web application |
 | `e2e` | End-to-end Playwright browser tests across desktop, tablet, mobile, and 2-player live flows |
 
-> **Important**: `@monopoly/engine` builds to `packages/engine/dist`. After modifying engine code, run `npm --workspace=packages/engine run build` (or `npm run build`) before running server/client typechecks or integration tests.
+`@monopoly/engine` builds to `packages/engine/dist`. After modifying it, run `npm --workspace=packages/engine run build` before running the client typecheck or browser tests.
 
 ## Verification Before Opening a Pull Request
 
@@ -52,7 +54,7 @@ npm run test:e2e
 
 ## Guidelines
 
-- **Server-authoritative invariant**: Never trust client-supplied dice rolls, balances, turn ownership, or state mutations; validate all gameplay rules in `packages/engine` and enforce them in `server`.
+- Enforce gameplay rules in `backend/internal/game`. The Go backend owns dice rolls, balances, turn ownership, and state mutations. The client package supplies board data and previews for UI controls.
 - **Original IP only**: Keep all property names, card text, artwork, and UI branding original to Monopoly.
 - **Focused PRs**: Keep pull requests scoped to a single feature or bug fix, and include unit or integration tests for rule changes or server endpoints.
 - **No secrets**: Never commit `.env` files, private keys, or local `.db` files.

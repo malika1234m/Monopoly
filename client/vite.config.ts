@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const apiTarget = process.env.MONOPOLY_API_PROXY ?? 'http://localhost:4000';
+
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -18,15 +20,15 @@ export default defineConfig({
     port: 5174,
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/health': {
-        target: 'http://localhost:4000',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/socket.io': {
-        target: 'http://localhost:4000',
+        target: apiTarget,
         ws: true,
         changeOrigin: true,
       },

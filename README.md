@@ -23,7 +23,7 @@ Buy properties, bid in live auctions, and assemble color groups to build houses 
 
 ## Run it locally
 
-Use **Node.js 20+** and **npm 10+**.
+Use **Go 1.27.4**, **Node.js 20+**, **npm 10+**, PostgreSQL, and Redis.
 
 ```bash
 git clone https://github.com/malika1234m/Monopoly.git
@@ -32,7 +32,13 @@ npm ci
 npm run build
 ```
 
-Run the two services in separate terminals.
+Start PostgreSQL and Redis with Docker Compose. Set `JWT_SECRET` and the database credentials in `.env`, using [the example](.env.example) as a template.
+
+```bash
+docker compose up -d postgres redis
+```
+
+Export `JWT_SECRET`, `DATABASE_URL`, and `REDIS_URL` in the API terminal. From the host, Compose exposes PostgreSQL on `127.0.0.1:5433` and Redis on `127.0.0.1:6380`. Run the API and client in separate terminals.
 
 ```bash
 npm run dev:server
@@ -42,14 +48,14 @@ npm run dev:server
 npm run dev:client
 ```
 
-Open [localhost:5174](http://localhost:5174), select **Play Now**, then choose a mode in the lobby. For a local online match, open the app in two independent browser profiles and select **Quick Match** in both. Local development uses an embedded SQLite database and in-memory presence by default.
+Open [localhost:5174](http://localhost:5174), select **Play Now**, then choose a mode in the lobby. For a local online match, open the app in two independent browser profiles and select **Quick Match** in both.
 
 ## How the project fits together
 
 | Directory | Responsibility |
 | --- | --- |
 | [`client/`](client/) | React and Vite app with the board, lobby, auctions, trades, and player profiles. |
-| [`server/`](server/) | Fastify API and Socket.IO server for authentication, matchmaking, persistence, and authoritative matches. |
+| [`backend/`](backend/) | Go API and Socket.IO-compatible transport, authoritative rules, PostgreSQL persistence, and Redis broadcasts. |
 | [`packages/engine/`](packages/engine/) | TypeScript rules, original board and card data, and AI decisions. |
 | [`e2e/`](e2e/) | Playwright coverage for gameplay, live synchronization, reconnect, and responsive layouts. |
 
@@ -71,9 +77,9 @@ The [Compose configuration](docker-compose.yml) starts the Nginx frontend, API, 
 docker compose up -d --build
 ```
 
-The frontend is available at [localhost:3001](http://localhost:3001) and the API health check at [localhost:4000/health](http://localhost:4000/health).
+The frontend is available at [localhost:3001](http://localhost:3001). The Go API exposes [liveness](http://localhost:4000/health), [readiness](http://localhost:4000/ready), and [metrics](http://localhost:4000/metrics).
 
-Run a single API instance. The matchmaking queue and live match ownership are held in that process, while Redis provides presence and Socket.IO event delivery.
+See the [migration and deployment guide](docs/GO_MIGRATION.md) for service cutover and rollback, and the [OpenAPI contract](docs/openapi.yaml) for HTTP routes.
 
 See the [contributing guide](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE).
 

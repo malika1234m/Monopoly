@@ -57,6 +57,7 @@ export function GamePage() {
   const navigate = useNavigate();
   const {
     user,
+    token,
     socket,
     boardTheme,
     blockedUserIds,
@@ -97,12 +98,14 @@ export function GamePage() {
 
   // Load initial snapshot via REST + join real-time Socket room
   useEffect(() => {
-    if (!matchId) return;
+    if (!matchId || !token) return;
     let active = true;
+    lastVersionRef.current = 0;
+    setError(null);
     setLoading(true);
-    fetchMatchSnapshot(matchId)
+    fetchMatchSnapshot(matchId, token)
       .then((res) => {
-        if (!active) return;
+        if (!active || res.state.version < lastVersionRef.current) return;
         setState(res.state);
         lastVersionRef.current = res.state.version;
         setLoading(false);
@@ -116,14 +119,14 @@ export function GamePage() {
     return () => {
       active = false;
     };
-  }, [matchId]);
+  }, [matchId, token]);
 
   useEffect(() => {
     if (!socket || !matchId) return;
 
     const joinRoom = () => {
       socket.emit('match:join', { matchId }, (res: { ok: boolean; state?: GameState; error?: string }) => {
-        if (res?.ok && res.state) {
+        if (res?.ok && res.state && res.state.version >= lastVersionRef.current) {
           setState(res.state);
           lastVersionRef.current = res.state.version;
           setLoading(false);
@@ -134,11 +137,10 @@ export function GamePage() {
     };
 
     joinRoom();
-    socket.on('connect', joinRoom);
 
     const onState = (payload: { state: GameState; newEvents: GameEvent[] }) => {
       if (payload.state.matchId !== matchId) return;
-      if (payload.state.version < lastVersionRef.current) return;
+      if (payload.state.version <= lastVersionRef.current) return;
       lastVersionRef.current = payload.state.version;
       setState(payload.state);
 
@@ -192,7 +194,6 @@ export function GamePage() {
     socket.on('match:reaction', onReaction);
 
     return () => {
-      socket.off('connect', joinRoom);
       socket.off('match:state', onState);
       socket.off('chat:history', onChatHistory);
       socket.off('chat:message', onChatMessage);
