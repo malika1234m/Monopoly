@@ -213,14 +213,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     socketRef.current = sock;
-    setSocket(sock);
 
-    sock.on('connect', () => {
+    let socketReady = false;
+    const activateSocket = () => {
+      if (socketReady || socketRef.current !== sock || !sock.connected) return;
+      socketReady = true;
+      setSocket(sock);
       setSocketConnected(true);
       sock.emit('chat:history', { channel: 'global' });
-    });
+    };
+
+    sock.on('session:ready', activateSocket);
 
     sock.on('disconnect', () => {
+      socketReady = false;
+      setSocket(null);
       setSocketConnected(false);
     });
 
@@ -312,6 +319,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    if (token) {
+      void apiRequest('/api/v1/auth/logout', { method: 'POST', token }).catch(() => {
+        // Local logout still takes effect when the server cannot be reached.
+      });
+    }
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken(null);
     setUser(null);

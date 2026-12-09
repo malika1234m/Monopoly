@@ -27,13 +27,13 @@ import {
 } from 'lucide-react';
 import {
   BOARD_SPACES,
-  COLOR_GROUPS,
   calculateMaxLiquidatableCash,
   calculateNetWorth,
   getPlayerProperties,
   type GameEvent,
   type GameState,
 } from '@monopoly/engine';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 import { useApp } from '../context/AppContext';
 import { fetchMatchSnapshot, type ChatMsg } from '../lib/api';
 import { sounds } from '../audio/sounds';
@@ -57,6 +57,7 @@ export function GamePage() {
   const navigate = useNavigate();
   const {
     user,
+    token,
     socket,
     boardTheme,
     blockedUserIds,
@@ -71,7 +72,9 @@ export function GamePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedSpace, setSelectedSpace] = useState<number | null>(null);
-  const [diceRolling, setDiceRolling] = useState(false);
+  const [rollAnimation, setRollAnimation] = useState<{ matchId: string; eventId: string } | null>(null);
+  const [pendingRollMatchId, setPendingRollMatchId] = useState<string | null>(null);
+  const rollRequestRef = useRef<{ matchId: string } | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   const [tradePartnerId, setTradePartnerId] = useState<string | undefined>(undefined);
   const [rightTab, setRightTab] = useState<'deed' | 'portfolio' | 'log' | 'chat'>('log');
@@ -95,12 +98,14 @@ export function GamePage() {
 
   // Load initial snapshot via REST + join real-time Socket room
   useEffect(() => {
-    if (!matchId) return;
+    if (!matchId || !token) return;
     let active = true;
+    lastVersionRef.current = 0;
+    setError(null);
     setLoading(true);
-    fetchMatchSnapshot(matchId)
+    fetchMatchSnapshot(matchId, token)
       .then((res) => {
-        if (!active) return;
+        if (!active || res.state.version < lastVersionRef.current) return;
         setState(res.state);
         lastVersionRef.current = res.state.version;
         setLoading(false);
@@ -114,14 +119,14 @@ export function GamePage() {
     return () => {
       active = false;
     };
-  }, [matchId]);
+  }, [matchId, token]);
 
   useEffect(() => {
     if (!socket || !matchId) return;
 
     const joinRoom = () => {
       socket.emit('match:join', { matchId }, (res: { ok: boolean; state?: GameState; error?: string }) => {
-        if (res?.ok && res.state) {
+        if (res?.ok && res.state && res.state.version >= lastVersionRef.current) {
           setState(res.state);
           lastVersionRef.current = res.state.version;
           setLoading(false);
@@ -132,19 +137,19 @@ export function GamePage() {
     };
 
     joinRoom();
-    socket.on('connect', joinRoom);
 
     const onState = (payload: { state: GameState; newEvents: GameEvent[] }) => {
       if (payload.state.matchId !== matchId) return;
-      if (payload.state.version < lastVersionRef.current) return;
+      if (payload.state.version <= lastVersionRef.current) return;
       lastVersionRef.current = payload.state.version;
       setState(payload.state);
 
       for (const ev of payload.newEvents || []) {
         if (ev.type === 'DICE_ROLLED') {
           sounds.diceRoll();
-          setDiceRolling(true);
-          setTimeout(() => setDiceRolling(false), 460);
+          if (!ev.meta?.special) {
+            setRollAnimation({ matchId, eventId: ev.id });
+          }
         } else if (ev.type === 'PROPERTY_BOUGHT' || ev.type === 'BUILDING_BUILT') {
           sounds.purchase();
         } else if (ev.type === 'RENT_PAID' || ev.type === 'START_SALARY') {
@@ -189,7 +194,6 @@ export function GamePage() {
     socket.on('match:reaction', onReaction);
 
     return () => {
-      socket.off('connect', joinRoom);
       socket.off('match:state', onState);
       socket.off('chat:history', onChatHistory);
       socket.off('chat:message', onChatMessage);
@@ -203,21 +207,27 @@ export function GamePage() {
   );
 
   const sendAction = useCallback(
-    (action: Record<string, unknown>) => {
+    (action: Record<string, unknown>, onSettled?: () => void) => {
       if (!socket || !matchId) {
+        onSettled?.();
         pushToast('Connecting to game server...', 'warning');
         return;
       }
       const actionId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      socket.emit(
-        'match:action',
-        { matchId, action, actionId },
-        (res: { ok: boolean; error?: string }) => {
-          if (!res?.ok && res?.error) {
-            pushToast(res.error, 'error');
-          }
-        },
-      );
+      const payload = { matchId, action, actionId };
+      const reportFailure = (res: { ok: boolean; error?: string }) => {
+        if (!res?.ok && res?.error) pushToast(res.error, 'error');
+      };
+
+      if (onSettled) {
+        socket.timeout(5000).emit('match:action', payload, (err: Error | null, res: { ok: boolean; error?: string }) => {
+          onSettled();
+          if (err) pushToast('The server did not confirm your roll.', 'warning');
+          else reportFailure(res);
+        });
+      } else {
+        socket.emit('match:action', payload, reportFailure);
+      }
     },
     [socket, matchId, pushToast],
   );
@@ -269,6 +279,23 @@ export function GamePage() {
 
   const currentPlayer = state.players[state.currentPlayerIndex];
   const isMyTurn = Boolean(myPlayer && !myPlayer.bankrupt && currentPlayer?.id === myPlayer.id);
+  const canRoll = isMyTurn && state.phase === 'AWAITING_ROLL';
+  const rollPending = pendingRollMatchId === matchId;
+  const rollDice = () => {
+    if (!canRoll || !matchId || rollRequestRef.current?.matchId === matchId) return;
+    if (!socket?.connected) {
+      pushToast('Connecting to game server...', 'warning');
+      return;
+    }
+    const request = { matchId };
+    rollRequestRef.current = request;
+    setPendingRollMatchId(matchId);
+    sendAction({ type: 'ROLL_DICE' }, () => {
+      if (rollRequestRef.current !== request) return;
+      rollRequestRef.current = null;
+      setPendingRollMatchId(null);
+    });
+  };
   const isMyDebt = Boolean(
     myPlayer && state.phase === 'DEBT_RESOLUTION' && state.pendingDebt?.debtorId === myPlayer.id,
   );
@@ -299,8 +326,8 @@ export function GamePage() {
               p.bankrupt
                 ? 'border-table-800 bg-table-950/50 opacity-50'
                 : isCurrent
-                  ? 'border-brass-400 bg-table-850 shadow-md'
-                  : 'border-table-700/80 bg-table-900/90'
+                  ? 'border-violet-400/75 bg-[#211832] shadow-md'
+                  : 'border-[#39304f] bg-[#181527]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -344,7 +371,7 @@ export function GamePage() {
               <div className="flex flex-wrap items-center gap-1">
                 {props.slice(0, 12).map((pr) => {
                   const sp = BOARD_SPACES[pr.spaceIndex];
-                  const col = sp.colorGroup ? COLOR_GROUPS[sp.colorGroup].hex : '#94A3B8';
+                  const col = sp.colorGroup ? PROPERTY_THEMES[sp.colorGroup].accent : '#94A3B8';
                   return (
                     <button
                       key={pr.spaceIndex}
@@ -440,7 +467,7 @@ export function GamePage() {
         <div className="space-y-1.5">
           {myProperties.map((pr) => {
             const sp = BOARD_SPACES[pr.spaceIndex];
-            const grp = sp.colorGroup ? COLOR_GROUPS[sp.colorGroup] : null;
+            const grp = sp.colorGroup ? PROPERTY_THEMES[sp.colorGroup] : null;
             return (
               <button
                 key={pr.spaceIndex}
@@ -454,7 +481,7 @@ export function GamePage() {
                 <div className="flex items-center gap-2">
                   <span
                     className="h-3.5 w-3.5 rounded-sm"
-                    style={{ backgroundColor: grp ? grp.hex : '#94A3B8' }}
+                    style={{ backgroundColor: grp ? grp.accent : '#94A3B8' }}
                   />
                   <div>
                     <div className="font-semibold text-ivory-50">{sp.name}</div>
@@ -479,7 +506,7 @@ export function GamePage() {
   );
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-64px)] flex-col bg-table-950">
+    <div className="relative flex min-h-[calc(100dvh-64px)] flex-col bg-[#100e1b]">
       {/* Floating Reaction Bursts */}
       <div className="pointer-events-none fixed left-1/2 top-20 z-40 flex -translate-x-1/2 gap-2">
         <AnimatePresence>
@@ -554,10 +581,10 @@ export function GamePage() {
       </div>
 
       {/* MAIN WORKSPACE GRID (DESKTOP 3-COLUMN / MOBILE TABBED) */}
-      <div className="mx-auto grid w-full max-w-[1520px] flex-1 gap-4 p-3 lg:grid-cols-12 lg:p-4">
+      <div className="mx-auto grid w-full max-w-[1600px] flex-1 items-start gap-3 p-2 sm:gap-4 sm:p-4 lg:grid-cols-[minmax(175px,1fr)_minmax(0,3.1fr)_minmax(215px,1.15fr)]">
         {/* LEFT RAIL: Players (Desktop always visible; Mobile when 'players' tab active) */}
         <aside
-          className={`space-y-3 lg:col-span-3 lg:block ${
+          className={`min-w-0 space-y-3 lg:block ${
             mobileTab === 'players' ? 'block' : 'hidden'
           }`}
         >
@@ -577,7 +604,7 @@ export function GamePage() {
 
         {/* CENTER STAGE: Interactive 40-Space Board */}
         <main
-          className={`flex flex-col items-center justify-center lg:col-span-6 lg:flex ${
+          className={`min-w-0 flex-col items-center justify-center self-center lg:flex lg:self-start ${
             mobileTab === 'board' ? 'flex' : 'hidden'
           }`}
         >
@@ -588,7 +615,10 @@ export function GamePage() {
               setSelectedSpace(idx);
               setRightTab('deed');
             }}
-            diceRolling={diceRolling}
+            rollAnimationId={rollAnimation?.matchId === matchId ? rollAnimation?.eventId : undefined}
+            rollPending={rollPending}
+            canRoll={canRoll}
+            onRoll={rollDice}
             boardTheme={boardTheme}
             myPlayerId={myPlayer?.id}
             onBuyProperty={() => sendAction({ type: 'BUY_PROPERTY' })}
@@ -598,12 +628,12 @@ export function GamePage() {
 
         {/* RIGHT RAIL: Turn Info + Deed Inspector / Portfolio / History / Chat */}
         <aside
-          className={`flex flex-col gap-3 lg:col-span-3 lg:flex ${
+          className={`min-w-0 flex-col gap-3 lg:flex lg:max-h-[max(420px,calc(100dvh-145px))] ${
             mobileTab === 'portfolio' || mobileTab === 'chat' ? 'flex' : 'hidden'
           }`}
         >
           {/* Current Turn Status Card */}
-          <div className="rounded-xl border border-brass-500/30 bg-table-900 p-3.5">
+          <div className="rounded-xl border border-violet-400/35 bg-[#211832] p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-brass-400">
                 Active Turn
@@ -624,7 +654,7 @@ export function GamePage() {
           </div>
 
           {/* Right Panel Tabs */}
-          <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-table-700 bg-table-900">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#39304f] bg-[#181527]">
             <div className="grid grid-cols-4 border-b border-table-700 bg-table-950/60 p-1 text-[11px] font-semibold">
               {(
                 [
@@ -722,18 +752,19 @@ export function GamePage() {
       </div>
 
       {/* BOTTOM COMMAND BAR */}
-      <div className="sticky bottom-0 z-30 border-t border-brass-500/25 bg-table-900/95 px-3 py-2.5 backdrop-blur-md">
+      <div className="sticky bottom-0 z-30 border-t border-violet-400/25 bg-[#161224]/95 px-3 py-2.5 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-2.5">
           {/* Primary Gameplay Controls */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Roll Dice / Detention Controls */}
-            {isMyTurn && state.phase === 'AWAITING_ROLL' && (
+            {canRoll && (
               <>
                 <button
                   type="button"
-                  onClick={() => sendAction({ type: 'ROLL_DICE' })}
+                  onClick={rollDice}
+                  disabled={rollPending}
                   data-testid="roll-dice-btn"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brass-500 px-5 py-2.5 text-sm font-bold text-table-950 shadow-lg transition hover:bg-brass-400 active:scale-[0.98]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#d3bcff] px-5 py-2.5 text-sm font-bold text-[#1d1231] shadow-lg transition hover:bg-[#e4d3ff] active:scale-[0.98] disabled:opacity-60"
                 >
                   <Dices className="h-4 w-4" />
                   {myPlayer?.inDetention ? 'Roll for Doubles' : 'Roll Dice'}

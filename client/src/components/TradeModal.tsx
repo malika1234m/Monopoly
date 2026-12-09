@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { ArrowLeftRight, Check, X } from 'lucide-react';
 import {
   BOARD_SPACES,
-  COLOR_GROUPS,
   colorGroupHasBuildings,
   getMortgageTransferFee,
   getPlayerProperties,
   type GameState,
 } from '@monopoly/engine';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 import { TokenIcon } from './BrandAndTokens';
 
 interface TradeModalProps {
@@ -259,7 +259,7 @@ export function TradeModal({
                                 className="h-3 w-3 rounded-sm"
                                 style={{
                                   backgroundColor: sp.colorGroup
-                                    ? COLOR_GROUPS[sp.colorGroup].hex
+                                    ? PROPERTY_THEMES[sp.colorGroup].accent
                                     : '#94A3B8',
                                 }}
                               />
@@ -338,7 +338,7 @@ export function TradeModal({
                                 className="h-3 w-3 rounded-sm"
                                 style={{
                                   backgroundColor: sp.colorGroup
-                                    ? COLOR_GROUPS[sp.colorGroup].hex
+                                    ? PROPERTY_THEMES[sp.colorGroup].accent
                                     : '#94A3B8',
                                 }}
                               />

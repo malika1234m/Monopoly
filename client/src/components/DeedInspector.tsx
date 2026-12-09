@@ -9,6 +9,7 @@ import {
   getUnmortgageCost,
   type GameState,
 } from '@monopoly/engine';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 
 interface DeedInspectorProps {
   state: GameState;
@@ -29,6 +30,7 @@ export function DeedInspector({
   const prop = state.properties[spaceIndex];
   const owner = prop?.ownerId ? state.players.find((p) => p.id === prop.ownerId) : null;
   const group = space.colorGroup ? COLOR_GROUPS[space.colorGroup] : null;
+  const theme = space.colorGroup ? PROPERTY_THEMES[space.colorGroup] : null;
   const isMine = Boolean(myPlayerId && owner?.id === myPlayerId);
 
   const buildCheck = myPlayerId ? canBuildOnSpace(state, myPlayerId, spaceIndex) : { allowed: false };
@@ -40,17 +42,20 @@ export function DeedInspector({
     <div className="rounded-xl border border-brass-500/35 bg-ivory-50 text-table-950 shadow-panel overflow-hidden">
       {/* Header band */}
       <div
-        className="flex items-center justify-between px-4 py-3"
+        className="flex items-center justify-between gap-2 px-4 py-3 text-ivory-50"
         style={{
           backgroundColor: group ? group.hex : '#10201E',
           color: group ? group.textHex : '#F6F2E9',
         }}
       >
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">
-            {group ? group.name : space.subtitle || space.type}
-          </p>
-          <h3 className="font-display text-lg font-bold leading-tight">{space.name}</h3>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {theme && <img src={theme.flag} alt="" className="w-7 shrink-0 rounded-sm shadow-sm ring-1 ring-white/25" />}
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-ivory-100/85">
+              {group && theme ? `${theme.country} · ${group.name}` : space.subtitle || space.type}
+            </p>
+            <h3 className="font-display text-lg font-bold leading-tight">{space.name}</h3>
+          </div>
         </div>
         {onClose && (
           <button

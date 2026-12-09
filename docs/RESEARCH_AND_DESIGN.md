@@ -1,5 +1,7 @@
 # Monopoly — Research Report & Technical Architecture
 
+This report describes the original TypeScript implementation. See the [Go migration guide](GO_MIGRATION.md) for the current architecture and deployment instructions.
+
 ## 1. Project Scope & Monorepo Structure
 
 **Monopoly** is a TypeScript monorepo (`packages/engine`, `server`, `client`, and `e2e`) delivering a server-authoritative, browser-based global multiplayer property-trading platform with embedded SQLite for local development and PostgreSQL and Redis support for self-hosting.

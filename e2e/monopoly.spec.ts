@@ -1,6 +1,36 @@
+import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', () => {
+  test('Create an account, sign out, and sign back in', async ({ page }) => {
+    const suffix = randomBytes(5).toString('hex');
+    const username = `Player_${suffix}`;
+    const email = `${suffix}@example.test`;
+    const password = randomBytes(16).toString('hex');
+
+    await page.goto('/');
+    const signIn = page.getByTestId('nav-signin-btn');
+    const modal = page.getByTestId('auth-modal');
+    const profile = page.getByRole('link', { name: `Profile for ${username}` });
+
+    await signIn.click();
+    await modal.getByRole('button', { name: 'Create Account', exact: true }).click();
+    await modal.locator('input[type=text]').fill(username);
+    await modal.locator('input[type=email]').fill(email);
+    await modal.locator('input[type=password]').fill(password);
+    await modal.getByTestId('auth-submit-btn').click();
+    await expect(profile).toBeVisible();
+
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(profile).toBeHidden();
+    await signIn.click();
+    await modal.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await modal.locator('input[type=text]').fill(email);
+    await modal.locator('input[type=password]').fill(password);
+    await modal.getByTestId('auth-submit-btn').click();
+    await expect(profile).toBeVisible();
+  });
+
   test('Landing page -> Guest Play Now -> Solo AI Match -> Roll Dice -> Buy/Auction -> Inspect Deed -> Refresh Reconnect', async ({
     page,
   }) => {
@@ -13,26 +43,37 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
     await expect(page).toHaveURL(/\/lobby/);
     await expect(page.getByText('Monopoly Exchange Lobby')).toBeVisible();
 
-    // Start a Solo Match vs AI
+    // Use one opponent so auctions finish within the test's time budget.
+    await page.getByRole('combobox').filter({
+      has: page.getByRole('option', { name: '1 AI', exact: true }),
+    }).selectOption('1');
     await page.getByTestId('play-ai-btn').click();
     await expect(page).toHaveURL(/\/match\/m_/);
-    await expect(page.getByTestId('monopoly-board')).toBeVisible();
+    const board = page.getByTestId('monopoly-board');
+    await expect(board).toBeVisible();
+    await expect(board.locator('[data-kind="street"] img')).toHaveCount(22);
 
     // Wait for our turn and roll dice (AI turns play fast at 250ms if AI goes first)
-    const rollBtn = page.getByTestId('roll-dice-btn');
-    await expect(rollBtn).toBeVisible({ timeout: 20_000 });
-    await rollBtn.click();
+    const dice = page.getByTestId('board-roll-dice');
+    await expect(dice).toBeEnabled({ timeout: 20_000 });
+    await dice.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('board-dice-result')).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
 
     // After rolling, inspect space 1 (Spice Alley) on the board
-    await page.getByTestId('board-space-1').click();
+    const spiceAlley = board.getByRole('button', { name: /Spice Alley, Sri Lanka, \$60/ });
+    await spiceAlley.click();
     await expect(page.getByRole('heading', { name: 'Spice Alley' }).first()).toBeVisible();
+    await expect(page.getByText('Sri Lanka · Old Quarter').first()).toBeVisible();
 
-    // If we landed on an unowned property, test declining -> Live Auction -> passing or bidding!
+    // Resolve the auction before opening the trade dialog.
     const auctionBtn = page.getByTestId('decline-property-btn');
     if (await auctionBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
       await auctionBtn.click();
-      await expect(page.getByTestId('auction-modal')).toBeVisible();
-      await page.getByTestId('auction-bid-plus-10').click();
+      const auction = page.getByTestId('auction-modal');
+      await expect(auction).toBeVisible();
+      await auction.getByTestId('auction-pass-btn').click();
+      await expect(auction).toBeHidden();
     }
 
     // Open Trade Studio modal and verify it opens cleanly
@@ -89,39 +130,62 @@ test.describe('Monopoly Global Multiplayer Platform — Complete E2E Journeys', 
       const roller = p1CanRoll ? p1 : p2;
       const observer = p1CanRoll ? p2 : p1;
 
-      await roller.getByTestId('roll-dice-btn').click();
+      await expect(observer.getByTestId('board-roll-dice')).toBeDisabled();
+      await roller.getByTestId('board-roll-dice').click();
       await expect(observer.getByTestId('event-log')).toContainText('rolled', { timeout: 8000 });
+
+      const roll = roller.getByTestId('board-dice-result');
+      await expect(roll).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
+      await expect(observer.getByTestId('board-dice-result')).toHaveText(await roll.innerText());
     } finally {
       await ctx1.close();
       await ctx2.close();
     }
   });
 
-  test('Mobile viewport (390x844) and Tablet viewport (768x1024) render cleanly with usable board and navigation', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    await expect(page.getByTestId('hero-play-now-btn')).toBeVisible();
-    await page.getByTestId('hero-play-now-btn').click();
-    await expect(page).toHaveURL(/\/lobby/);
+  test.describe('Touch gameplay', () => {
+    test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
-    await page.getByTestId('play-ai-btn').click();
-    await expect(page).toHaveURL(/\/match\/m_/);
-    await expect(page.getByTestId('monopoly-board')).toBeVisible();
+    test('Mobile viewport (390x844) and Tablet viewport (768x1024) render cleanly with usable board and navigation', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/');
+      await expect(page.getByTestId('hero-play-now-btn')).toBeVisible();
+      await page.getByTestId('hero-play-now-btn').click();
+      await expect(page).toHaveURL(/\/lobby/);
 
-    // Ensure no horizontal page overflow on mobile
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(4);
+      await page.getByTestId('play-ai-btn').click();
+      await expect(page).toHaveURL(/\/match\/m_/);
+      await expect(page.getByTestId('monopoly-board')).toBeVisible();
 
-    // Navigate to Leaderboard & Profile on Tablet viewport
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('/leaderboard');
-    await expect(page.getByText('Global Leaderboard')).toBeVisible();
+      const dice = page.getByTestId('board-roll-dice');
+      await expect(dice).toBeEnabled();
+      await dice.tap();
+      await expect(page.getByTestId('board-dice-result')).toHaveText(/Rolled [1-6] \+ [1-6] = \d+/);
+      await expect(dice.locator('[data-value]')).toHaveCount(2);
+      const animationDuration = await dice.locator('.table-die-tumble').first().evaluate(
+        (die) => parseFloat(getComputedStyle(die).animationDuration),
+      );
+      expect(animationDuration).toBeLessThan(0.01);
 
-    await page.goto('/profile');
-    await expect(page.getByText('Player Identity')).toBeVisible();
+      // Ensure no horizontal page overflow on mobile
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(4);
+
+      await page.getByRole('button', { name: /Spice Alley, Sri Lanka, \$60/ }).tap();
+      await expect(page.getByRole('heading', { name: 'Spice Alley' }).filter({ visible: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Close deed inspector' }).tap();
+
+      // Navigate to Leaderboard & Profile on Tablet viewport
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto('/leaderboard');
+      await expect(page.getByText('Global Leaderboard')).toBeVisible();
+
+      await page.goto('/profile');
+      await expect(page.getByText('Player Identity')).toBeVisible();
+    });
   });
 });

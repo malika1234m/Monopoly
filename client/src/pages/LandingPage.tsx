@@ -13,7 +13,8 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { BOARD_SPACES, COLOR_GROUPS } from '@monopoly/engine';
+import { BOARD_SPACES } from '@monopoly/engine';
+import { PROPERTY_THEMES } from '../lib/propertyThemes';
 import { useApp } from '../context/AppContext';
 import { fetchLeaderboard, type LeaderboardRow } from '../lib/api';
 import { MonopolyLogo, TokenIcon } from '../components/BrandAndTokens';
@@ -43,7 +44,7 @@ function AnimatedBoardPreview() {
         {ringSpaces.map((spIndex, idx) => {
           const sp = BOARD_SPACES[spIndex];
           const [col, row] = coords[idx];
-          const group = sp.colorGroup ? COLOR_GROUPS[sp.colorGroup] : null;
+          const group = sp.colorGroup ? PROPERTY_THEMES[sp.colorGroup] : null;
           const isHot = idx === p1Idx || idx === p2Idx || idx === p3Idx;
           return (
             <div
@@ -54,7 +55,7 @@ function AnimatedBoardPreview() {
               }`}
             >
               {group && (
-                <div className="h-2 w-full rounded-sm" style={{ backgroundColor: group.hex }} />
+                <div className="h-2 w-full rounded-sm" style={{ backgroundColor: group.accent }} />
               )}
               <span className="line-clamp-2 text-[9px] font-semibold leading-tight text-ivory-100">
                 {sp.shortName}
